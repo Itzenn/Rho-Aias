@@ -23,7 +23,7 @@ jobs:
   build-template:
     name: Build WebView Template
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
 
@@ -39,12 +39,16 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
       - name: Verify git repo
         run: |
           ls -la
           git status
           git log --oneline -1
+          git config --global --add safe.directory ${{ github.workspace }}
+          git rev-parse --git-dir
+          git rev-parse --show-toplevel
 
       - name: Configure Git
         run: |
