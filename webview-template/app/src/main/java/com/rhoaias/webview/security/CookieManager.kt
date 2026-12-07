@@ -74,7 +74,7 @@ class CookieManager(private val context: Context) {
         val cookie = HttpCookie(name, value).apply {
             this.domain = domain ?: extractDomain(url)
             this.path = path
-            this.isSecure = secure
+            this.secure = secure
             this.isHttpOnly = httpOnly
             this.maxAge = maxAge
             // SameSite no está en HttpCookie, se maneja via header
@@ -89,7 +89,7 @@ class CookieManager(private val context: Context) {
         val sb = StringBuilder("${cookie.name}=${cookie.value}")
         cookie.domain?.let { sb.append("; Domain=$it") }
         sb.append("; Path=${cookie.path}")
-        if (cookie.isSecure) sb.append("; Secure")
+        if (cookie.secure) sb.append("; Secure")
         if (cookie.isHttpOnly) sb.append("; HttpOnly")
         sb.append("; SameSite=$sameSite")
         if (cookie.maxAge > 0) sb.append("; Max-Age=${cookie.maxAge}")
@@ -158,7 +158,6 @@ class CookieManager(private val context: Context) {
     fun setThirdPartyCookiesEnabled(enabled: Boolean) {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
             systemCookieManager.setAcceptThirdPartyCookies(null, enabled)
-            settings?.allowThirdPartyCookies = enabled
         }
     }
 

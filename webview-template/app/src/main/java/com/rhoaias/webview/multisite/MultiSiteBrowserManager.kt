@@ -22,6 +22,7 @@ import com.rhoaias.webview.ui.FullscreenManager
 import com.rhoaias.webview.ui.ToolbarController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -38,6 +39,7 @@ class MultiSiteBrowserManager(
     private val multiSiteConfig: com.rhoaias.webview.config.MultiSiteConfig,
     private val uiConfig: com.rhoaias.webview.config.UiConfig,
     private val toolbarController: ToolbarController?,
+    private val container: android.view.ViewGroup?,
     private val onSiteChanged: (String) -> Unit, // siteId
     private val onSiteClosed: (String) -> Unit,  // siteId
     private val onActiveSitesChanged: (List<SiteInstance>) -> Unit
@@ -104,13 +106,13 @@ class MultiSiteBrowserManager(
     /**
      * Carga sitios predefinidos desde configuración.
      */
-    fun loadPredefinedSites(sites: List<com.rhoaias.webview.config.SiteEntry>) {
-        sites.forEach { entry ->
+    fun loadPredefinedSites(entries: List<com.rhoaias.webview.config.SiteEntry>) {
+        entries.forEach { entry ->
             addSite(entry.name, entry.url, entry.iconUrl, entry.isPinned)
         }
         
         // Activar el primer sitio no fijado o el primero
-        val firstSite = siteOrder.firstOrNull { !sites[it]?.isPinned == true } ?: siteOrder.firstOrNull()
+        val firstSite = siteOrder.firstOrNull { sites[it]?.isPinned != true } ?: siteOrder.firstOrNull()
         firstSite?.let { activateSite(it) }
     }
 
@@ -151,6 +153,7 @@ class MultiSiteBrowserManager(
         siteOrder.remove(siteId)
         
         // Destruir WebViewEngine
+        site.webView?.let { container?.removeView(it) }
         site.webViewEngine?.destroy()
         site.webView = null
         site.webViewEngine = null
@@ -166,7 +169,7 @@ class MultiSiteBrowserManager(
         // Si era el activo, activar otro
         if (activeSiteId == siteId) {
             activeSiteId = null
-            val nextSite = siteOrder.firstOrNull { !sites[it]?.isPinned == true } ?: siteOrder.firstOrNull()
+            val nextSite = siteOrder.firstOrNull { sites[it]?.isPinned != true } ?: siteOrder.firstOrNull()
             nextSite?.let { activateSite(it) }
         }
         
@@ -185,6 +188,7 @@ class MultiSiteBrowserManager(
         site.webViewEngine?.stopLoading()
         
         // Destruir WebView
+        site.webView?.let { container?.removeView(it) }
         site.webView?.destroy()
         site.webView = null
         site.webViewEngine = null
@@ -218,17 +222,9 @@ class MultiSiteBrowserManager(
             webView = webView,
             settings = settings.copy(startUrl = site.url),
             toolbarController = toolbarController,
-            fullscreenManager = FullscreenManager(activity, webView, toolbarController!!),
-            contextMenuHandler = ContextMenuHandler(activity, webView, uiConfig.contextMenuStyle)
+            fullscreenManager = FullscreenManager(activity, webView, toolbarController),
+            contextMenuHandler = ContextMenuHandler(activity, webView, settings.contextMenuStyle)
         )
-        
-        // Configurar componentes de seguridad compartidos
-        engine.adBlocker = adBlocker
-        engine.privacyGuard = privacyGuard
-        engine.corsBypass = corsBypass
-        engine.cookieManager = cookieManager
-        engine.cookiePersister = cookiePersister
-        engine.webStorageManager = webStorageManager
         
         engine.initialize()
         site.webViewEngine = engine
@@ -241,8 +237,9 @@ class MultiSiteBrowserManager(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT
             )
-            isVisible = false
+            visibility = View.GONE
         }
+        container?.addView(webView)
         
         // Configurar aislamiento de procesos si está habilitado
         if (isMultiProcess) {
@@ -254,7 +251,10 @@ class MultiSiteBrowserManager(
     }
 
     private fun showSiteWebView(site: SiteInstance) {
-        site.webView?.isVisible = true
+        sites.values.forEach { other ->
+            if (other.id != site.id) other.webView?.visibility = View.GONE
+        }
+        site.webView?.visibility = View.VISIBLE
         // El contenedor principal maneja la visibilidad
     }
 
@@ -266,33 +266,30 @@ class MultiSiteBrowserManager(
     fun onPause() {
         sites.values.forEach { site ->
             site.webViewEngine?.onPause()
-            site.webView?.onPause()
             if (multiSiteConfig.pauseInactiveSites && site.id != activeSiteId) {
                 site.webViewEngine?.stopLoading()
             }
         }
-        cookiePersister.saveAllCookies()
+        scope.launch { cookiePersister.saveAllCookies() }
     }
 
     @OnLifecycleEvent(Lifecycle.Event.ON_RESUME)
     fun onResume() {
         activeSiteId?.let { id ->
             sites[id]?.webViewEngine?.onResume()
-            sites[id]?.webView?.onResume()
         }
-        cookiePersister.restoreCookies()
+        scope.launch { cookiePersister.restoreCookies() }
     }
 
     @OnLifecycleEvent(Lifecycle.Event.ON_DESTROY)
     fun onDestroy() {
-        scope.cancel()
         sites.values.forEach { site ->
             site.webViewEngine?.destroy()
-            site.webView?.destroy()
         }
         sites.clear()
         siteOrder.clear()
-        cookiePersister.saveAllCookies()
+        kotlinx.coroutines.runBlocking { cookiePersister.saveAllCookies() }
+        scope.cancel()
     }
 
     // ============================================================

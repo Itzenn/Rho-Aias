@@ -19,6 +19,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -52,6 +53,8 @@ class TabLayoutManager(
     private var addTabButton: ImageView? = null
     private var overflowButton: ImageView? = null
     private var isAnimating = false
+    // Evita bucles: reconstruir pestañas dispara onTabSelected → activateSite → updateTabs
+    private var isUpdating = false
 
     fun initialize(position: com.rhoaias.webview.config.NavigationPosition) {
         createTabLayout()
@@ -70,12 +73,6 @@ class TabLayoutManager(
                 ContextCompat.getColor(context, R.color.tab_text_inactive),
                 ContextCompat.getColor(context, R.color.tab_text_active)
             )
-        }
-
-        // Custom tab view con botón cerrar
-        tabLayout?.setTabViewProvider { index, tab ->
-            val site = getSites().getOrNull(index) ?: return@setTabViewProvider null
-            createCustomTabView(site, tab)
         }
     }
 
@@ -135,6 +132,7 @@ class TabLayoutManager(
     private fun setupTabLayout(position: com.rhoaias.webview.config.NavigationPosition) {
         tabLayout?.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
+                if (isUpdating) return
                 val site = getSites().getOrNull(tab.position)
                 site?.let { onTabSelected(it.id) }
             }
@@ -144,53 +142,64 @@ class TabLayoutManager(
     }
 
     private fun attachToContainer(position: com.rhoaias.webview.config.NavigationPosition) {
-        val layoutParams = FrameLayout.LayoutParams(
+        val density = context.resources.displayMetrics.density
+        val heightPx = (config.tabHeight * density).toInt()
+        val pad = (12 * density).toInt()
+
+        val wrapperParams = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            config.tabHeight
-        ).apply {
-            gravity = if (position == com.rhoaias.webview.config.NavigationPosition.TOP) Gravity.TOP else Gravity.BOTTOM
+            heightPx
+        )
+        wrapperParams.gravity = if (position == com.rhoaias.webview.config.NavigationPosition.TOP) Gravity.TOP else Gravity.BOTTOM
+
+        val wrapper = FrameLayout(context)
+        wrapper.layoutParams = wrapperParams
+
+        // Pestañas entre el botón de menú (izquierda) y el de agregar (derecha)
+        val tabParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, heightPx)
+        tabParams.marginStart = heightPx
+        tabParams.marginEnd = heightPx
+        wrapper.addView(tabLayout!!, tabParams)
+
+        // Botón agregar pestaña
+        val addButton = ImageView(context).apply {
+            setImageResource(R.drawable.ic_add)
+            setColorFilter(ContextCompat.getColor(context, R.color.tab_icon))
+            setPadding(pad, pad, pad, pad)
+            setOnClickListener { onAddTab() }
+            contentDescription = "Nueva pestaña"
+            setBackgroundResource(R.drawable.ripple_background)
         }
-        
-        val wrapper = FrameLayout(context).apply {
-            layoutParams = layoutParams
-            addView(tabLayout!!)
-            
-            // Botón agregar pestaña
-            addTabButton = ImageView(context).apply {
-                setImageResource(R.drawable.ic_add)
-                setColorFilter(ContextCompat.getColor(context, R.color.tab_icon))
-                setPadding(16, 16, 16, 16)
-                setOnClickListener { onAddTab() }
-                contentDescription = "Nueva pestaña"
-                setBackgroundResource(R.drawable.ripple_background)
-            }
-            addView(addTabButton!!, FrameLayout.LayoutParams(
-                config.tabHeight, config.tabHeight
-            ).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL })
-            
-            // Botón menú overflow
-            overflowButton = ImageView(context).apply {
-                setImageResource(R.drawable.ic_more_vert)
-                setColorFilter(ContextCompat.getColor(context, R.color.tab_icon))
-                setPadding(16, 16, 16, 16)
-                setOnClickListener { onOverflowMenu(it) }
-                contentDescription = "Menú"
-                setBackgroundResource(R.drawable.ripple_background)
-            }
-            addView(overflowButton!!, FrameLayout.LayoutParams(
-                config.tabHeight, config.tabHeight
-            ).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL })
+        addTabButton = addButton
+        val addParams = FrameLayout.LayoutParams(heightPx, heightPx)
+        addParams.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        wrapper.addView(addButton, addParams)
+
+        // Botón menú overflow
+        val menuButton = ImageView(context).apply {
+            setImageResource(R.drawable.ic_more_vert)
+            setColorFilter(ContextCompat.getColor(context, R.color.tab_icon))
+            setPadding(pad, pad, pad, pad)
+            setOnClickListener { onOverflowMenu(it) }
+            contentDescription = "Menú"
+            setBackgroundResource(R.drawable.ripple_background)
         }
-        
+        overflowButton = menuButton
+        val menuParams = FrameLayout.LayoutParams(heightPx, heightPx)
+        menuParams.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        wrapper.addView(menuButton, menuParams)
+
         container.addView(wrapper)
     }
 
     fun updateTabs() {
-        tabLayout?.removeAllTabs()
+        val layout = tabLayout ?: return
+        isUpdating = true
+        layout.removeAllTabs()
         getSites().forEach { site ->
-            tabLayout?.newTab()?.let { tab ->
-                tabLayout?.addTab(tab)
-            }
+            val tab = layout.newTab()
+            tab.customView = createCustomTabView(site, tab)
+            layout.addTab(tab, false)
         }
         
         // Seleccionar pestaña activa
@@ -202,6 +211,7 @@ class TabLayoutManager(
                 }
             }
         }
+        isUpdating = false
     }
 
     private fun scrollToTab(index: Int) {

@@ -21,6 +21,7 @@ import androidx.drawerlayout.widget.DrawerLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.rhoaias.webview.R
+import androidx.core.view.ViewCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -98,13 +99,13 @@ class SidebarManager(
         drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
             override fun onDrawerOpened(drawerView: View) {
                 isOpen = true
-                hamburgerButton?.animate().rotation(90f).setDuration(config.transitionDurationMs.toLong()).start()
+                hamburgerButton?.animate()?.rotation(90f)?.setDuration(config.transitionDurationMs.toLong())?.start()
                 adapter?.notifyDataSetChanged()
             }
             
             override fun onDrawerClosed(drawerView: View) {
                 isOpen = false
-                hamburgerButton?.animate().rotation(0f).setDuration(config.transitionDurationMs.toLong()).start()
+                hamburgerButton?.animate()?.rotation(0f)?.setDuration(config.transitionDurationMs.toLong())?.start()
             }
         })
     }
@@ -195,7 +196,7 @@ class SidebarManager(
     }
 
     fun destroy() {
-        drawerLayout.removeView(sidebarView!!)
+        sidebarView?.let { drawerLayout.removeView(it) }
         sidebarView = null
     }
 }

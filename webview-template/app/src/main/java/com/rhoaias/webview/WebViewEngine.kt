@@ -53,6 +53,7 @@ import com.rhoaias.webview.ui.FullscreenManager
 import com.rhoaias.webview.ui.ToolbarController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -91,6 +92,7 @@ class WebViewEngine(
         configureWebChromeClient()
         configureDownloadListener()
         injectJavaScriptInterfaces()
+        configureContextMenu()
         loadStartUrl()
         setupCookiePersistence()
     }
@@ -105,9 +107,7 @@ class WebViewEngine(
             javaScriptEnabled = settings.javaScriptEnabled
             domStorageEnabled = settings.domStorageEnabled
             databaseEnabled = settings.databaseEnabled
-            setAppCacheEnabled(settings.appCacheEnabled)
-            setAppCachePath(activity.cacheDir.absolutePath)
-            setAppCacheMaxSize(1024 * 1024 * 50) // 50MB
+            // AppCache fue eliminado en API 33; la caché HTTP normal lo reemplaza
 
             // Configuración de carga
             mixedContentMode = if (settings.allowMixedContent) {
@@ -129,12 +129,12 @@ class WebViewEngine(
             // Viewport y zoom
             useWideViewPort = true
             loadWithOverviewMode = true
-            supportZoom = settings.supportZoom
+            setSupportZoom(settings.supportZoom)
             builtInZoomControls = settings.builtInZoomControls
             displayZoomControls = false
 
             // Texto y selección
-            setTextZoom(settings.textZoomPercent)
+            textZoom = settings.textZoomPercent
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 // Selección de texto
             }
@@ -142,36 +142,27 @@ class WebViewEngine(
             // Cache
             cacheMode = if (settings.useCache) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_NO_CACHE
 
-            // Almacenamiento web
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                setMixedContentMode(mixedContentMode)
-            }
-
             // Media playback
             mediaPlaybackRequiresUserGesture = settings.mediaPlaybackRequiresUserGesture
 
-            // Configuraciones modernas (API 21+)
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
-                WebSettingsCompat.setForceDark(ws, if (settings.forceDarkMode) {
-                    WebSettingsCompat.FORCE_DARK_ON
-                } else {
-                    WebSettingsCompat.FORCE_DARK_OFF
-                })
-            }
-
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING)) {
-                WebSettingsCompat.setSafeBrowsingEnabled(ws, settings.safeBrowsingEnabled)
-            }
-
-            // Scroll position restoration
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ws.isScrollBarFadingEnabled = true
-            }
-
-            // Form data
+            // Form data (deprecado, sin efecto en API 26+)
+            @Suppress("DEPRECATION")
             saveFormData = settings.saveFormData
-            savePassword = settings.savePasswords
         }
+
+        // Configuraciones modernas vía androidx.webkit
+        @Suppress("DEPRECATION")
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+            WebSettingsCompat.setForceDark(ws, if (settings.forceDarkMode) {
+                WebSettingsCompat.FORCE_DARK_ON
+            } else {
+                WebSettingsCompat.FORCE_DARK_OFF
+            })
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
+            WebSettingsCompat.setSafeBrowsingEnabled(ws, settings.safeBrowsingEnabled)
+        }
+        webView.isScrollbarFadingEnabled = true
     }
 
     // ============================================================
@@ -274,12 +265,6 @@ class WebViewEngine(
                 fullscreenManager?.exitFullscreen()
             }
 
-            // Context menu (long press)
-            override fun onLongPressHitTestResult(hitTestResult: android.webkit.WebView.HitTestResult?) {
-                hitTestResult?.let { result ->
-                    contextMenuHandler?.showContextMenu(activity, webView, result)
-                }
-            }
         }
     }
 
@@ -387,10 +372,27 @@ class WebViewEngine(
     }
 
     // ============================================================
+    // MENÚ CONTEXTUAL (long press)
+    // ============================================================
+    private fun configureContextMenu() {
+        val handler = contextMenuHandler ?: return
+        if (!settings.allowContextMenu) return
+        webView.setOnLongClickListener {
+            val result = webView.hitTestResult
+            if (result.type != WebView.HitTestResult.UNKNOWN_TYPE && result.extra != null) {
+                handler.showContextMenu(activity, webView, result)
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    // ============================================================
     // DESCARGAS
     // ============================================================
     private fun configureDownloadListener() {
-        webView.downloadListener = DownloadListener { url, userAgent, contentDisposition, mimetype, contentLength ->
+        webView.setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
             if (settings.allowDownloads) {
                 startDownload(url, userAgent, contentDisposition, mimetype)
             } else {
@@ -418,18 +420,16 @@ class WebViewEngine(
                 (function() {
                     var style = document.createElement('style');
                     style.id = 'rho-aias-dark-mode';
-                    style.textContent = '
-                        html { filter: invert(1) hue-rotate(180deg); }
-                        img, video, iframe, canvas, svg { filter: invert(1) hue-rotate(180deg); }
-                        [style*="background"] { filter: invert(1) hue-rotate(180deg) !important; }
-                    ';
+                    style.textContent =
+                        'html { filter: invert(1) hue-rotate(180deg); } ' +
+                        'img, video, iframe, canvas, svg { filter: invert(1) hue-rotate(180deg); }';
                     document.head.appendChild(style);
                 })();
             """.trimIndent(), null)
         }
 
         // Bloquear selección de texto si está configurado
-        if (settings.blockTextSelection) {
+        if (!settings.allowTextSelection) {
             webView.evaluateJavascript("""
                 document.body.style.userSelect = 'none';
                 document.body.style.webkitUserSelect = 'none';
@@ -438,7 +438,7 @@ class WebViewEngine(
         }
 
         // Bloquear copiar/pegar
-        if (settings.blockCopyPaste) {
+        if (!settings.allowCopyPaste) {
             webView.evaluateJavascript("""
                 document.addEventListener('copy', function(e) { e.preventDefault(); }, true);
                 document.addEventListener('cut', function(e) { e.preventDefault(); }, true);
@@ -447,7 +447,7 @@ class WebViewEngine(
         }
 
         // Bloquear clic derecho / context menu
-        if (settings.blockContextMenu) {
+        if (!settings.allowContextMenu) {
             webView.evaluateJavascript("""
                 document.addEventListener('contextmenu', function(e) { e.preventDefault(); }, true);
             """.trimIndent(), null)
@@ -459,7 +459,7 @@ class WebViewEngine(
     // ============================================================
     private fun setupCookiePersistence() {
         if (settings.persistCookies) {
-            cookiePersister.restoreCookies()
+            scope.launch { cookiePersister.restoreCookies() }
             // Guardar periódicamente
             scope.launch {
                 while (true) {
@@ -474,7 +474,7 @@ class WebViewEngine(
         }
     }
 
-    private fun saveScrollPosition() {
+    fun saveScrollPosition() {
         webView.evaluateJavascript("JSON.stringify({x: window.scrollX, y: window.scrollY})") { result ->
             try {
                 val prefs = activity.getSharedPreferences("scroll_pos", Context.MODE_PRIVATE)
@@ -485,7 +485,7 @@ class WebViewEngine(
         }
     }
 
-    private fun restoreScrollPosition() {
+    fun restoreScrollPosition() {
         val prefs = activity.getSharedPreferences("scroll_pos", Context.MODE_PRIVATE)
         val saved = prefs.getString(currentUrl, null)
         saved?.let { json ->
@@ -505,7 +505,10 @@ class WebViewEngine(
         if (settings.buildMode == WebViewSettings.BuildMode.OFFLINE) {
             // En modo offline, cargar desde assets
             val offlineUrl = "file:///android_asset/offline/index.html"
-            if (File(activity.assets?.open("offline/index.html")?.close() ?: return).exists()) {
+            val hasOfflineAssets = try {
+                activity.assets.open("offline/index.html").close(); true
+            } catch (e: Exception) { false }
+            if (hasOfflineAssets) {
                 webView.loadUrl(offlineUrl)
             } else {
                 loadErrorPage("Modo offline pero no hay assets embebidos")
@@ -574,12 +577,12 @@ class WebViewEngine(
     fun clearCache() {
         webView.clearCache(true)
         cookieManager.removeAllCookies(null)
-        webStorageManager.clearAll()
+        scope.launch { webStorageManager.clearAll() }
     }
 
     fun clearSession() {
         clearCache()
-        cookiePersister.clearAll()
+        scope.launch { cookiePersister.clearAll() }
     }
 
     fun onBackPressed(): Boolean {
@@ -601,9 +604,27 @@ class WebViewEngine(
         return false
     }
 
+    fun onPause() {
+        webView.onPause()
+        if (settings.saveScrollPosition) saveScrollPosition()
+        scope.launch { cookiePersister.saveAllCookies() }
+    }
+
+    fun onResume() {
+        webView.onResume()
+        if (settings.restoreScrollPosition) restoreScrollPosition()
+    }
+
+    fun loadUrl(url: String) {
+        currentUrl = url
+        webView.loadUrl(url)
+    }
+
+    fun getWebView(): WebView = webView
+
     fun destroy() {
+        kotlinx.coroutines.runBlocking { cookiePersister.saveAllCookies() }
         scope.cancel()
-        cookiePersister.saveAllCookies()
         webView.destroy()
     }
 
@@ -657,65 +678,6 @@ class WebViewEngine(
 }
 
 // ============================================================
-// CALLBACKS DE ARCHIVOS (Cámara, Galería, Documentos)
-// ============================================================
-class FileCallbackHandler(private val activity: Activity) {
-    private var fileCallback: ValueCallback<Array<Uri>?>? = null
-    private var singleFileCallback: ValueCallback<Uri?>? = null
-    private val REQUEST_FILE_PICKER = 1001
-    private val REQUEST_CAMERA = 1002
-
-    fun handleFileChooser(
-        callback: ValueCallback<Array<Uri>?>?,
-        params: android.webkit.WebChromeClient.FileChooserParams?
-    ): Boolean {
-        fileCallback = callback
-        val intent = Intent(Intent.ACTION_GET_CONTENT)
-        intent.addCategory(Intent.CATEGORY_OPENABLE)
-        params?.acceptTypes?.let { intent.type = it[0] }
-        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params?.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
-        try {
-            activity.startActivityForResult(Intent.createChooser(intent, "Seleccionar archivo"), REQUEST_FILE_PICKER)
-            return true
-        } catch (e: Exception) {
-            fileCallback?.onReceiveValue(null)
-            fileCallback = null
-            return false
-        }
-    }
-
-    fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        when (requestCode) {
-            REQUEST_FILE_PICKER -> {
-                fileCallback?.let { callback ->
-                    if (resultCode == Activity.RESULT_OK) {
-                        val results = if (data?.clipData != null) {
-                            (0 until data.clipData!!.itemCount).map { data.clipData!!.getItemAt(it).uri }
-                        } else {
-                            data?.data?.let { listOf(it) } ?: emptyList()
-                        }
-                        callback.onReceiveValue(results.toTypedArray())
-                    } else {
-                        callback.onReceiveValue(null)
-                    }
-                    fileCallback = null
-                }
-            }
-            REQUEST_CAMERA -> {
-                singleFileCallback?.let { callback ->
-                    if (resultCode == Activity.RESULT_OK) {
-                        callback.onReceiveValue(data?.data)
-                    } else {
-                        callback.onReceiveValue(null)
-                    }
-                    singleFileCallback = null
-                }
-            }
-        }
-    }
-}
-
-// ============================================================
 // JAVASCRIPT INTERFACE (Exponer APIs nativas a la web)
 // ============================================================
 class WebAppInterface(private val context: Context, private val webView: WebView) {
@@ -733,7 +695,7 @@ class WebAppInterface(private val context: Context, private val webView: WebView
     @JavascriptInterface
     fun copyToClipboard(text: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.primaryClip = ClipData.newPlainText("RhoAias", text)
+        clipboard.setPrimaryClip(ClipData.newPlainText("RhoAias", text))
     }
 
     @JavascriptInterface

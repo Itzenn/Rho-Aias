@@ -12,7 +12,7 @@ import android.widget.FrameLayout
 class FullscreenManager(
     private val activity: Activity,
     private val webView: WebView,
-    private val toolbarController: ToolbarController
+    private val toolbarController: ToolbarController?
 ) {
 
     private var customView: View? = null
@@ -29,7 +29,7 @@ class FullscreenManager(
         isFullscreen = true
         
         // Ocultar toolbar y barras del sistema
-        toolbarController.toolbar.visibility = View.GONE
+        toolbarController?.toolbar?.visibility = View.GONE
         hideSystemUI()
         
         // Agregar vista personalizada al decor view
@@ -46,7 +46,7 @@ class FullscreenManager(
         isFullscreen = false
         
         // Restaurar toolbar
-        toolbarController.toolbar.visibility = View.VISIBLE
+        toolbarController?.toolbar?.visibility = View.VISIBLE
         showSystemUI()
         
         // Remover vista personalizada
@@ -71,7 +71,7 @@ class FullscreenManager(
 
     private fun enterImmersiveFullscreen() {
         isFullscreen = true
-        toolbarController.toolbar.visibility = View.GONE
+        toolbarController?.toolbar?.visibility = View.GONE
         hideSystemUI()
     }
 

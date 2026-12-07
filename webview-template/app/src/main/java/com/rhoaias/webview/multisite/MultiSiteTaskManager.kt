@@ -18,6 +18,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.rhoaias.webview.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import java.text.DecimalFormat
@@ -74,6 +76,7 @@ class MultiSiteTaskManager(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT
         )
+        taskManagerView!!.visibility = View.GONE
         container.addView(taskManagerView!!, params)
     }
 
@@ -82,11 +85,11 @@ class MultiSiteTaskManager(
         isVisible = true
         taskManagerView?.visibility = View.VISIBLE
         taskManagerView?.animate()
-            .translationY(0f)
-            .alpha(1f)
-            .setDuration(300)
-            .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
-            .start()
+            ?.translationY(0f)
+            ?.alpha(1f)
+            ?.setDuration(300)
+            ?.setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
+            ?.start()
         adapter?.notifyDataSetChanged()
     }
 
@@ -94,12 +97,16 @@ class MultiSiteTaskManager(
         if (!isVisible) return
         isVisible = false
         taskManagerView?.animate()
-            .translationY(taskManagerView!!.height.toFloat())
-            .alpha(0f)
-            .setDuration(200)
-            .withEndAction { taskManagerView?.visibility = View.GONE }
-            .start()
+            ?.translationY(taskManagerView!!.height.toFloat())
+            ?.alpha(0f)
+            ?.setDuration(200)
+            ?.withEndAction { taskManagerView?.visibility = View.GONE }
+            ?.start()
         onClose()
+    }
+
+    fun refresh() {
+        adapter?.notifyDataSetChanged()
     }
 
     fun toggle() {
@@ -130,11 +137,11 @@ class MultiSiteTaskManager(
         updateJob?.cancel()
         scope.cancel()
         taskManagerView?.animate()
-            .translationY(taskManagerView!!.height.toFloat())
-            .alpha(0f)
-            .setDuration(200)
-            .withEndAction { container.removeView(taskManagerView!!) }
-            .start()
+            ?.translationY(taskManagerView!!.height.toFloat())
+            ?.alpha(0f)
+            ?.setDuration(200)
+            ?.withEndAction { container.removeView(taskManagerView!!) }
+            ?.start()
     }
 
     inner class TaskAdapter : RecyclerView.Adapter<TaskAdapter.TaskViewHolder>() {
