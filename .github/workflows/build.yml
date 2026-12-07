@@ -70,14 +70,16 @@ jobs:
             -PconfigFile=config.json \
             --no-daemon \
             --stacktrace \
-            -Dorg.gradle.project.disableGitProperties=true
+            -Dorg.gradle.project.disableGitProperties=true \
+            -Dgit.properties.enabled=false
 
       - name: Build WebView Template (verification)
         run: |
           ./gradlew :webview-template:assembleRelease \
             --no-daemon \
             --stacktrace \
-            -Dorg.gradle.project.disableGitProperties=true
+            -Dorg.gradle.project.disableGitProperties=true \
+            -Dgit.properties.enabled=false
 
       - name: Upload Studio APK
         uses: actions/upload-artifact@v4
