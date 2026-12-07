@@ -87,6 +87,8 @@ class WebViewEngine(
 
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
     fun initialize() {
+        cookieManager.configure(settings)
+        cookieManager.attach(webView)
         configureWebSettings()
         configureWebViewClient()
         configureWebChromeClient()
