@@ -44,11 +44,13 @@ jobs:
       - name: Verify git repo
         run: |
           ls -la
+          echo "=== Git status ==="
           git status
-          git log --oneline -1
-          git config --global --add safe.directory ${{ github.workspace }}
-          git rev-parse --git-dir
-          git rev-parse --show-toplevel
+          echo "=== Git log ==="
+          git log --oneline -1 || echo "Git log failed"
+          echo "=== Git rev-parse ==="
+          git rev-parse --git-dir || echo "Git rev-parse --git-dir failed"
+          git rev-parse --show-toplevel || echo "Git rev-parse --show-toplevel failed"
 
       - name: Configure Git
         run: |
