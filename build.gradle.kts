@@ -12,7 +12,6 @@ buildscript {
         classpath("com.android.tools.build:gradle:$agp_version")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
         classpath("org.jetbrains.kotlin:kotlin-serialization:$kotlinx_serialization_version")
-        classpath("com.google.gms:google-services:4.4.1")
     }
 }
 
