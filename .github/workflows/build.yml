@@ -76,7 +76,10 @@ jobs:
             --stacktrace \
             -Dorg.gradle.project.disableGitProperties=true \
             -Dgit.properties.enabled=false \
-            -Dandroid.disableGitProperties=true
+            -Dandroid.disableGitProperties=true \
+            -Porg.gradle.project.disableGitProperties=true \
+            -Pgit.properties.enabled=false \
+            -Pandroid.disableGitProperties=true
 
       - name: Upload Template APK
         uses: actions/upload-artifact@v4
