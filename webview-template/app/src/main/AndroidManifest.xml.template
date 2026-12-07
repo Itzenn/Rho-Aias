@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="${applicationId}">
+
+    <!-- ============================================================
+         PERMISOS BASE (Siempre incluidos)
+         ============================================================ -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- ============================================================
+         PERMISOS OPCIONALES (Inyectados por el Studio según configuración)
+         ============================================================ -->
+    ${optionalPermissions}
+
+    <!-- ============================================================
+         FEATURES DE HARDWARE (Para filtrado en Play Store)
+         ============================================================ -->
+    ${hardwareFeatures}
+
+    <application
+        android:name="${applicationClass}"
+        android:allowBackup="${allowBackup}"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.WebViewApp"
+        android:usesCleartextTraffic="${usesCleartextTraffic}"
+        android:extractNativeLibs="true"
+        android:hardwareAccelerated="true"
+        android:largeHeap="true"
+        android:requestLegacyExternalStorage="true"
+        tools:targetApi="31"
+        tools:ignore="GoogleAppIndexingWarning">
+
+        <!-- Proveedor de archivos para WebView (cámara, descargas, etc.) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Inicialización de componentes (Room, WorkManager, etc.) -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.room.RoomInitializer"
+                android:value="androidx.startup" />
+        </provider>
+
+        <!-- ============================================================
+             ACTIVITY PRINCIPAL
+             ============================================================ -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="${launchMode}"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|density|fontScale|layoutDirection|uiMode"
+            android:windowSoftInputMode="${softInputMode}"
+            android:resizeableActivity="${resizeableActivity}"
+            android:enableOnBackInvokedCallback="true"
+            android:theme="@style/Theme.WebViewApp.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Deep Links / App Links -->
+            ${deepLinkFilters}
+
+            <!-- Intentos de compartir texto/archivos -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- Multi-Site: Activities para pestañas aisladas (si isolateProcesses=true) -->
+        ${multiSiteActivities}
+
+        <!-- Service para reproducción en segundo plano (MediaSession) -->
+        ${mediaSessionService}
+
+    </application>
+
+    <!-- Queries para abrir enlaces externos -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
+</manifest>

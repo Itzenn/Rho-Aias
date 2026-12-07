@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_back"
+        android:icon="@drawable/ic_arrow_back"
+        android:title="@string/back"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_forward"
+        android:icon="@drawable/ic_arrow_forward"
+        android:title="@string/forward"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_reload"
+        android:icon="@drawable/ic_refresh"
+        android:title="@string/reload"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_new_session"
+        android:icon="@drawable/ic_delete_forever"
+        android:title="Nueva Sesión"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_clear_cache"
+        android:icon="@drawable/ic_clear"
+        android:title="Limpiar Caché"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_copy_url"
+        android:icon="@drawable/ic_content_copy"
+        android:title="Copiar URL"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_share"
+        android:icon="@drawable/ic_share"
+        android:title="Compartir"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_find"
+        android:icon="@drawable/ic_find_in_page"
+        android:title="Buscar en página"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_desktop_mode"
+        android:icon="@drawable/ic_desktop_windows"
+        android:title="Modo Escritorio"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_fullscreen"
+        android:icon="@drawable/ic_fullscreen"
+        android:title="Pantalla Completa"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_settings"
+        android:icon="@drawable/ic_settings"
+        android:title="Configuración"
+        app:showAsAction="never" />
+
+</menu>

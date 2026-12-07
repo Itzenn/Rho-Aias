@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Archivos de caché internos -->
+    <cache-path name="internal_cache" path="." />
+    
+    <!-- Archivos de la app (getFilesDir) -->
+    <files-path name="internal_files" path="." />
+    
+    <!-- Almacenamiento externo público (Descargas, Imágenes, etc.) -->
+    <external-path name="external_downloads" path="Download/" />
+    <external-path name="external_pictures" path="Pictures/" />
+    <external-path name="external_documents" path="Documents/" />
+    
+    <!-- Almacenamiento externo específico de la app -->
+    <external-files-path name="external_files" path="." />
+    <external-cache-path name="external_cache" path="." />
+    
+    <!-- MediaStore (API 29+) -->
+    <media-path name="media" path="." />
+</paths>

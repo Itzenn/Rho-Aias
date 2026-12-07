@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Rho Aias Studio</string>
+    <string name="build_apk">Compilar APK</string>
+    <string name="import_assets">Importar Assets</string>
+    <string name="config_saved">Configuración guardada</string>
+    <string name="build_success">APK generado exitosamente</string>
+    <string name="build_error">Error en la compilación</string>
+    <string name="package_name_hint">com.ejemplo.miapp</string>
+    <string name="url_hint">https://miweb.com</string>
+</resources>

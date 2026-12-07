@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary Colors (Dark) -->
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FFBB86FC</color>
+    <color name="purple_700">#FF9A67EA</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF00B8A5</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="error">#FFFFB4AB</color>
+    <color name="surface">#FF1C1B1F</color>
+    <color name="on_surface">#FFFFFFFF</color>
+
+    <!-- Multi-Site Colors (Dark) -->
+    <color name="accent">#FFBB86FC</color>
+    <color name="tab_text_active">#FFBB86FC</color>
+    <color name="tab_text_inactive">#FF9E9E9E</color>
+    <color name="tab_icon">#FF9E9E9E</color>
+    <color name="sidebar_background">#FF1E1E1E</color>
+    <color name="sidebar_item_active">#FF2D1B3D</color>
+    <color name="sidebar_icon">#FF9E9E9E</color>
+    <color name="floating_pill_background">#FF2D2D2D</color>
+    <color name="modal_background">#FF2D2D2D</color>
+    <color name="modal_handle">#FF9E9E9E</color>
+    <color name="modal_border">#FF3D3D3D</color>
+    <color name="modal_item_active">#FF2D1B3D</color>
+    <color name="task_manager_background">#FF121212</color>
+
+    <!-- Status Colors (Dark) -->
+    <color name="status_active">#FF81C784</color>
+    <color name="status_inactive">#FF9E9E9E</color>
+    <color name="status_loading">#FFFFB74D</color>
+
+    <!-- On Surface Variants (Dark) -->
+    <color name="on_surface_variant">#FFB0B0B0</color>
+    <color name="on_primary_container">#FFFFFFFF</color>
+    <color name="on_secondary_container">#FFFFFFFF</color>
+    <color name="on_tertiary_container">#FFFFFFFF</color>
+    <color name="on_error_container">#FF000000</color>
+
+    <!-- Surface Variants (Dark) -->
+    <color name="surface_container">#FF2D2D2D</color>
+    <color name="surface_container_low">#FF1E1E1E</color>
+    <color name="surface_container_high">#FF383838</color>
+    <color name="surface_container_highest">#FF444444</color>
+    <color name="surface_bright">#FF4A4A4A</color>
+    <color name="surface_dim">#FF121212</color>
+
+    <!-- Outline (Dark) -->
+    <color name="outline">#FF8F8F8F</color>
+    <color name="outline_variant">#FF484848</color>
+
+    <!-- Primary Container (Dark) -->
+    <color name="primary_container">#FF4A148C</color>
+    <color name="secondary_container">#FF004D40</color>
+    <color name="tertiary_container">#FF4A142C</color>
+    <color name="error_container">#FF5C1A15</color>
+</resources>

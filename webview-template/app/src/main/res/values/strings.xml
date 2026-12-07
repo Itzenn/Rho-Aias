@@ -1,0 +1,57 @@
+<resources>
+    <string name="app_name" translatable="false">RhoAias WebView</string>
+    <string name="default_web_client_error">Error al cargar la página</string>
+    <string name="permission_camera_rationale">Se necesita acceso a la cámara para videollamadas y escaneo</string>
+    <string name="permission_microphone_rationale">Se necesita acceso al micrófono para llamadas de voz</string>
+    <string name="permission_location_rationale">Se necesita ubicación para servicios basados en posición</string>
+    <string name="permission_storage_rationale">Se necesita almacenamiento para descargar archivos</string>
+    <string name="permission_bluetooth_rationale">Se necesita Bluetooth para dispositivos externos</string>
+    <string name="permission_notifications_rationale">Se necesitan notificaciones para alertas importantes</string>
+    <string name="permission_overlay_rationale">Se necesita superposición para modo ventana flotante</string>
+
+    <!-- Multi-Site -->
+    <string name="sites">Sitios</string>
+    <string name="open_sites">Sitios abiertos</string>
+    <string name="add_site">Añadir sitio</string>
+    <string name="close_site">Cerrar sitio</string>
+    <string name="close_tab">Cerrar pestaña</string>
+    <string name="close_modal">Cerrar</string>
+    <string name="show_all_sites">Ver todos los sitios</string>
+    <string name="site_icon_desc">Icono del sitio</string>
+    <string name="tab_icon_desc">Icono de la pestaña</string>
+    <string name="open_task_manager">Gestor de tareas</string>
+    <string name="task_manager">Gestor de Tareas</string>
+    <string name="kill_site">Matar sitio</string>
+    <string name="back">Atrás</string>
+    <string name="forward">Adelante</string>
+    <string name="reload">Recargar</string>
+
+    <!-- Navigation Styles -->
+    <string name="navigation_tabs">Pestañas</string>
+    <string name="navigation_sidebar">Barra lateral</string>
+    <string name="navigation_floating">Flotante</string>
+
+    <!-- Positions -->
+    <string name="position_top">Arriba</string>
+    <string name="position_bottom">Abajo</string>
+    <string name="sidebar_left">Izquierda</string>
+    <string name="sidebar_right">Derecha</string>
+    <string name="floating_top">Arriba</string>
+    <string name="floating_bottom">Abajo</string>
+
+    <!-- Build Modes -->
+    <string name="build_mode_online">Online</string>
+    <string name="build_mode_offline">Offline</string>
+    <string name="build_mode_hybrid">Híbrido</string>
+    <string name="online_submode_single">Sitio único</string>
+    <string name="online_submode_multi">Multi-sitio</string>
+
+    <!-- Markdown Import -->
+    <string name="import_markdown">Importar desde Markdown</string>
+    <string name="markdown_invalid">El archivo debe contener solo URLs https:// válidas, una por línea</string>
+    <string name="markdown_no_urls">No se encontraron URLs https:// válidas en el archivo</string>
+
+    <!-- Task Manager -->
+    <string name="task_manager_title">Gestor de Tareas Web</string>
+    <string name="task_manager_stats">%d sitios • %s MB totales</string>
+</resources>
