@@ -16,8 +16,3 @@ dependencyResolutionManagement {
 rootProject.name = "Rho-Aias"
 include(":studio-app")
 include(":webview-template")
-
-// Disable git properties globally
-gradle.properties["org.gradle.project.disableGitProperties"] = "true"
-gradle.properties["android.disableGitProperties"] = "true"
-gradle.properties["git.properties.enabled"] = "false"
