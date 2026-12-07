@@ -37,7 +37,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Solo usar signing config si existe
             val keystorePath = System.getenv("KEYSTORE_PATH")
             if (keystorePath != null && keystorePath.isNotBlank()) {
                 signingConfig = signingConfigs.getByName("release")
@@ -83,6 +82,15 @@ android {
         viewBinding = true
         dataBinding = true
     }
+}
+
+// Disable git properties at project level
+ext.disableGitProperties = true
+ext.gitPropertiesEnabled = false
+
+android {
+    // Disable git properties at android extension level
+    disableGitProperties = true
 }
 
 dependencies {

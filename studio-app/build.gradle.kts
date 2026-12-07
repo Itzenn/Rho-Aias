@@ -44,6 +44,12 @@ android {
         }
     }
 
+    packagingOptions {
+        resources {
+            excludes += "/META-INF/{DEPENDENCIES,LICENSE,LICENSE.txt,NOTICE,NOTICE.txt}"
+        }
+    }
+
     buildFeatures {
         compose = true
         viewBinding = true
@@ -53,12 +59,14 @@ android {
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.10"
     }
+}
 
-    packagingOptions {
-        resources {
-            excludes += "/META-INF/{DEPENDENCIES,LICENSE,LICENSE.txt,NOTICE,NOTICE.txt}"
-        }
-    }
+// Disable git properties at project level
+ext.disableGitProperties = true
+ext.gitPropertiesEnabled = false
+
+android {
+    disableGitProperties = true
 }
 
 dependencies {
