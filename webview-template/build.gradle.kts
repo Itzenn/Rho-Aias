@@ -84,15 +84,6 @@ android {
     }
 }
 
-// Disable git properties at project level
-ext.disableGitProperties = true
-ext.gitPropertiesEnabled = false
-
-android {
-    // Disable git properties at android extension level
-    disableGitProperties = true
-}
-
 dependencies {
     // Core Android
     implementation("androidx.core:core-ktx:1.13.1")
