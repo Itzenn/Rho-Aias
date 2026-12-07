@@ -91,6 +91,6 @@ class CookiePersister(private val context: Context) {
      * Obtiene cookies guardadas para debugging.
      */
     suspend fun getSavedCookies(): String = withContext(Dispatchers.IO) {
-        return prefs.getString("all_cookies", "") ?: ""
+        prefs.getString("all_cookies", "") ?: ""
     }
 }
