@@ -27,6 +27,12 @@ jobs:
     permissions:
       contents: read
 
+    env:
+      ORG_GRADLE_PROJECT_disableGitProperties: "true"
+      ORG_GRADLE_PROJECT_git_properties_enabled: "false"
+      ORG_GRADLE_PROJECT_android_disableGitProperties: "true"
+      GRADLE_OPTS: "-Dorg.gradle.project.disableGitProperties=true -Dgit.properties.enabled=false -Dandroid.disableGitProperties=true"
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -59,11 +65,6 @@ jobs:
           gradle-version: '8.5'
 
       - name: Build WebView Template
-        env:
-          ORG_GRADLE_PROJECT_disableGitProperties: "true"
-          ORG_GRADLE_PROJECT_git_properties_enabled: "false"
-          ORG_GRADLE_PROJECT_android_disableGitProperties: "true"
-          GRADLE_OPTS: "-Dorg.gradle.project.disableGitProperties=true -Dgit.properties.enabled=false -Dandroid.disableGitProperties=true"
         run: |
           ./gradlew :webview-template:assembleRelease \
             --no-daemon \
