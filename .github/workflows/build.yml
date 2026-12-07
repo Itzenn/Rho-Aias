@@ -39,6 +39,7 @@ jobs:
           git config --global user.name "github-actions"
           git config --global user.email "github-actions@github.com"
           git config --global --add safe.directory ${{ github.workspace }}
+          git config --global init.defaultBranch main
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -71,7 +72,8 @@ jobs:
             --no-daemon \
             --stacktrace \
             -Dorg.gradle.project.disableGitProperties=true \
-            -Dgit.properties.enabled=false
+            -Dgit.properties.enabled=false \
+            -Pgit.properties.enabled=false
 
       - name: Build WebView Template (verification)
         run: |
@@ -79,7 +81,8 @@ jobs:
             --no-daemon \
             --stacktrace \
             -Dorg.gradle.project.disableGitProperties=true \
-            -Dgit.properties.enabled=false
+            -Dgit.properties.enabled=false \
+            -Pgit.properties.enabled=false
 
       - name: Upload Studio APK
         uses: actions/upload-artifact@v4
