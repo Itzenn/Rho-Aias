@@ -23,7 +23,7 @@ jobs:
   build-template:
     name: Build WebView Template
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
 
@@ -45,6 +45,7 @@ jobs:
           ls -la
           git status
           git log --oneline -1
+          git config --global --add safe.directory ${{ github.workspace }}
 
       - name: Configure Git
         run: |
@@ -68,7 +69,10 @@ jobs:
         run: |
           ./gradlew :webview-template:assembleRelease \
             --no-daemon \
-            --stacktrace
+            --stacktrace \
+            -Dorg.gradle.project.disableGitProperties=true \
+            -Dgit.properties.enabled=false \
+            -Dandroid.disableGitProperties=true
 
       - name: Upload Template APK
         uses: actions/upload-artifact@v4
