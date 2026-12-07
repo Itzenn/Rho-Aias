@@ -24,18 +24,25 @@ class CookieManager(private val context: Context) {
     init {
         // Configuración base
         systemCookieManager.setAcceptCookie(true)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-            systemCookieManager.setAcceptThirdPartyCookies(null, true)
-        }
     }
+
+    /**
+     * Aplica la política de cookies de terceros a un WebView concreto.
+     * setAcceptThirdPartyCookies exige un WebView real: pasar null crashea.
+     */
+    fun attach(webView: android.webkit.WebView) {
+        val allow = settings?.allowThirdPartyCookies ?: true
+        systemCookieManager.setAcceptThirdPartyCookies(webView, allow)
+        attachedViews.removeAll { it.get() == null }
+        attachedViews.add(java.lang.ref.WeakReference(webView))
+    }
+
+    private val attachedViews = mutableListOf<java.lang.ref.WeakReference<android.webkit.WebView>>()
 
     fun configure(settings: WebViewSettings) {
         this.settings = settings
         
-        // Configurar aceptación de cookies third-party
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-            systemCookieManager.setAcceptThirdPartyCookies(null, settings.allowThirdPartyCookies)
-        }
+        // La política third-party se aplica por WebView en attach()
         
         // SameSite policy (API 21+)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP_MR1) {
@@ -156,8 +163,8 @@ class CookieManager(private val context: Context) {
      * Bloquea/desbloquea third-party cookies en runtime.
      */
     fun setThirdPartyCookiesEnabled(enabled: Boolean) {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-            systemCookieManager.setAcceptThirdPartyCookies(null, enabled)
+        attachedViews.mapNotNull { it.get() }.forEach {
+            systemCookieManager.setAcceptThirdPartyCookies(it, enabled)
         }
     }
 
