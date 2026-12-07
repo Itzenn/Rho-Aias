@@ -63,6 +63,7 @@ jobs:
           ORG_GRADLE_PROJECT_disableGitProperties: "true"
           ORG_GRADLE_PROJECT_git_properties_enabled: "false"
           ORG_GRADLE_PROJECT_android_disableGitProperties: "true"
+          GRADLE_OPTS: "-Dorg.gradle.project.disableGitProperties=true -Dgit.properties.enabled=false -Dandroid.disableGitProperties=true"
         run: |
           ./gradlew :webview-template:assembleRelease \
             --no-daemon \
@@ -75,102 +76,10 @@ jobs:
           path: webview-template/app/build/outputs/apk/release/*.apk
           retention-days: 30
 
-  build-studio:
-    name: Build Studio App
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Verify git repo
-        run: |
-          ls -la
-          git status
-          git log --oneline -1
-
-      - name: Configure Git
-        run: |
-          git config --global user.name "github-actions"
-          git config --global user.email "github-actions@github.com"
-          git config --global --add safe.directory ${{ github.workspace }}
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-          cache: gradle
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.5'
-
-      - name: Decode config
-        id: decode
-        run: |
-          echo "${{ github.event.inputs.config_json }}" > /tmp/config_input.txt
-          if echo "${{ github.event.inputs.config_json }}" | base64 -d 2>/dev/null | head -c 1 | grep -q "^{"; then
-            echo "${{ github.event.inputs.config_json }}" | base64 -d > config.json
-          else
-            echo "${{ github.event.inputs.config_json }}" > config.json
-          fi
-          cat config.json
-
-      - name: Build Studio App
-        env:
-          ORG_GRADLE_PROJECT_disableGitProperties: "true"
-          ORG_GRADLE_PROJECT_git_properties_enabled: "false"
-          ORG_GRADLE_PROJECT_android_disableGitProperties: "true"
-        run: |
-          ./gradlew :studio-app:assemble${{ github.event.inputs.build_type }} \
-            -PconfigFile=config.json \
-            --no-daemon \
-            --stacktrace
-
-      - name: Upload Studio APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: studio-app-${{ github.event.inputs.build_type }}
-          path: studio-app/app/build/outputs/apk/${{ github.event.inputs.build_type }}/*.apk
-          retention-days: 30
-
-  summary:
-    name: Summary
-    needs: [build-template, build-studio]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download Template APK
-        uses: actions/download-artifact@v4
-        with:
-          name: webview-template-release
-          path: ./artifacts/template
-
-      - name: Download Studio APK
-        uses: actions/download-artifact@v4
-        with:
-          name: studio-app-${{ github.event.inputs.build_type }}
-          path: ./artifacts/studio
-
-      - name: Summary
-        run: |
-          echo "## Build Completed ✅" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| Artifact | Path |" >> $GITHUB_STEP_SUMMARY
-          echo "|----------|------|" >> $GITHUB_STEP_SUMMARY
-          find ./artifacts -name "*.apk" -exec echo "| {} | {} |" \; >> $GITHUB_STEP_SUMMARY
-
   # Job opcional: firmar y publicar a GitHub Releases
   release:
     name: Create Release
-    needs: build-studio
+    needs: build-template
     if: github.event.inputs.build_type == 'release' && github.repository_owner == 'Itzenn'
     runs-on: ubuntu-latest
     permissions:
@@ -179,14 +88,14 @@ jobs:
       - name: Download APKs
         uses: actions/download-artifact@v4
         with:
-          name: studio-app-release
+          name: webview-template-release
           path: ./artifacts
 
       - name: Create Release
         uses: softprops/action-gh-release@v1
         with:
           tag_name: v${{ github.run_number }}
-          name: "Rho Aias Studio v${{ github.run_number }}"
+          name: "Rho Aias WebView v${{ github.run_number }}"
           body: |
             APK generado automáticamente desde Rho Aias Studio.
             
