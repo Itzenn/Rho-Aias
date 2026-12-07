@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Environment
 import android.view.ContextMenu
 import android.view.MenuItem
 import android.view.View
@@ -50,31 +51,31 @@ class ContextMenuHandler(
             val extra = result.extra
             
             // Opciones comunes
-            menu.add("Copiar enlace").setOnMenuItemClickListener { copyToClipboard(extra) }
-            menu.add("Abrir en navegador").setOnMenuItemClickListener { openInBrowser(extra) }
-            menu.add("Compartir enlace").setOnMenuItemClickListener { shareLink(extra) }
+            menu.add("Copiar enlace").setOnMenuItemClickListener { copyToClipboard(extra); true }
+            menu.add("Abrir en navegador").setOnMenuItemClickListener { openInBrowser(extra); true }
+            menu.add("Compartir enlace").setOnMenuItemClickListener { shareLink(extra); true }
             
             // Según tipo de elemento
             when (type) {
                 android.webkit.WebView.HitTestResult.IMAGE_TYPE,
                 android.webkit.WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
-                    menu.add("Guardar imagen").setOnMenuItemClickListener { downloadImage(extra) }
-                    menu.add("Copiar imagen").setOnMenuItemClickListener { copyImage(extra) }
-                    menu.add("Buscar imagen en Google").setOnMenuItemClickListener { searchImage(extra) }
+                    menu.add("Guardar imagen").setOnMenuItemClickListener { downloadImage(extra); true }
+                    menu.add("Copiar imagen").setOnMenuItemClickListener { copyImage(extra); true }
+                    menu.add("Buscar imagen en Google").setOnMenuItemClickListener { searchImage(extra); true }
                 }
                 android.webkit.WebView.HitTestResult.PHONE_TYPE -> {
-                    menu.add("Llamar").setOnMenuItemClickListener { callPhone(extra) }
-                    menu.add("Agregar a contactos").setOnMenuItemClickListener { addContact(extra) }
+                    menu.add("Llamar").setOnMenuItemClickListener { callPhone(extra); true }
+                    menu.add("Agregar a contactos").setOnMenuItemClickListener { addContact(extra); true }
                 }
                 android.webkit.WebView.HitTestResult.EMAIL_TYPE -> {
-                    menu.add("Enviar email").setOnMenuItemClickListener { sendEmail(extra) }
+                    menu.add("Enviar email").setOnMenuItemClickListener { sendEmail(extra); true }
                 }
                 android.webkit.WebView.HitTestResult.GEO_TYPE -> {
-                    menu.add("Abrir en mapas").setOnMenuItemClickListener { openInMaps(extra) }
+                    menu.add("Abrir en mapas").setOnMenuItemClickListener { openInMaps(extra); true }
                 }
             }
             
-            menu.add("Inspeccionar elemento").setOnMenuItemClickListener { inspectElement() }
+            menu.add("Inspeccionar elemento").setOnMenuItemClickListener { inspectElement(); true }
         }
         
         popup.setOnDismissListener { isMenuShowing = false }
@@ -86,11 +87,13 @@ class ContextMenuHandler(
         val menu = popup.menu
         
         hitTestResult?.let { result ->
-            menu.add("Copiar").setOnMenuItemClickListener { 
-                copyToClipboard(result.extra) 
+            menu.add("Copiar").setOnMenuItemClickListener {
+                copyToClipboard(result.extra)
+                true
             }
-            menu.add("Abrir").setOnMenuItemClickListener { 
-                openInBrowser(result.extra) 
+            menu.add("Abrir").setOnMenuItemClickListener {
+                openInBrowser(result.extra)
+                true
             }
         }
         
@@ -118,7 +121,7 @@ class ContextMenuHandler(
     private fun copyToClipboard(text: String?) {
         text?.let {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.primaryClip = ClipData.newPlainText("WebView", it)
+            clipboard.setPrimaryClip(ClipData.newPlainText("WebView", it))
             Toast.makeText(context, "Copiado: $it", Toast.LENGTH_SHORT).show()
         }
     }

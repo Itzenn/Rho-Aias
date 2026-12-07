@@ -2,7 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
-    id("kotlin-kapt")
+    id("org.jetbrains.kotlin.kapt")
 }
 
 android {
@@ -29,27 +29,6 @@ android {
         jvmTarget = "17"
     }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-            val keystorePath = System.getenv("KEYSTORE_PATH")
-            if (keystorePath != null && keystorePath.isNotBlank()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
-        }
-        debug {
-            isMinifyEnabled = false
-            isShrinkResources = false
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
-        }
-    }
-
     signingConfigs {
         create("release") {
             val keystorePath = System.getenv("KEYSTORE_PATH")
@@ -69,7 +48,33 @@ android {
         }
     }
 
-    packagingOptions {
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            // Con keystore propio se firma con él; si no, con la clave debug
+            // para que el APK de CI se pueda instalar directamente.
+            val keystorePath = System.getenv("KEYSTORE_PATH")
+            signingConfig = if (!keystorePath.isNullOrBlank()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+        }
+        debug {
+            isMinifyEnabled = false
+            isShrinkResources = false
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+    }
+
+
+    packaging {
         resources {
             excludes += "/META-INF/{DEPENDENCIES,LICENSE,LICENSE.txt,NOTICE,NOTICE.txt}"
         }
@@ -96,7 +101,6 @@ dependencies {
 
     // Material3 + Material3 Expressive
     implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.material:material:1.12.0")
 
     // ViewPager2 para pestañas
     implementation("androidx.viewpager2:viewpager2:1.1.0")

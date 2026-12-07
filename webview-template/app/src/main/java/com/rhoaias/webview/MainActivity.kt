@@ -29,6 +29,9 @@ import android.widget.FrameLayout
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.GravityCompat
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.snackbar.Snackbar
 import androidx.appcompat.widget.Toolbar
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -42,6 +45,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import com.rhoaias.webview.config.BuildConfig
+import com.rhoaias.webview.config.NavigationStyle
 import com.rhoaias.webview.config.WebViewSettings
 import com.rhoaias.webview.multisite.FloatingManager
 import com.rhoaias.webview.multisite.MultiSiteBrowserManager
@@ -192,6 +196,7 @@ class MainActivity : AppCompatActivity() {
             multiSiteConfig = multiSiteConfig,
             uiConfig = uiConfig,
             toolbarController = toolbarController,
+            container = webviewsContainer,
             onSiteChanged = { siteId ->
                 runOnUiThread { updateUIForSite(siteId) }
             },
@@ -222,6 +227,7 @@ class MainActivity : AppCompatActivity() {
             browserManager = multiSiteManager!!,
             onClose = { fabTaskManager.show() }
         )
+        taskManager?.initialize()
 
         fabTaskManager.setOnClickListener { toggleTaskManager() }
     }
@@ -287,7 +293,7 @@ class MainActivity : AppCompatActivity() {
             tabLayoutManager?.updateTabs()
             sidebarManager?.updateSites()
             floatingManager?.updateSites()
-            taskManager?.adapter?.notifyDataSetChanged()
+            taskManager?.refresh()
         }
     }
 
@@ -295,7 +301,7 @@ class MainActivity : AppCompatActivity() {
         tabLayoutManager?.updateTabs()
         sidebarManager?.updateSites()
         floatingManager?.updateSites()
-        taskManager?.adapter?.notifyDataSetChanged()
+        taskManager?.refresh()
     }
 
     private fun updateNavigationUI(sites: List<MultiSiteBrowserManager.SiteInstance>) {
@@ -316,7 +322,7 @@ class MainActivity : AppCompatActivity() {
             .setView(R.layout.dialog_add_site)
             .setPositiveButton("Añadir") { dialog, _ ->
                 val view = (dialog as androidx.appcompat.app.AlertDialog).findViewById<android.widget.EditText>(R.id.et_site_url)
-                val url = view.text.toString().trim()
+                val url = view?.text?.toString()?.trim().orEmpty()
                 if (url.startsWith("https://")) {
                     val name = extractDomainName(url)
                     multiSiteManager?.addSite(name, url)
@@ -454,41 +460,33 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (isMultiSiteMode) {
             multiSiteManager?.getActiveSite()?.webViewEngine?.onResume()
-            multiSiteManager?.getActiveSite()?.webView?.onResume()
         } else {
-            webView.onResume()
-            webViewEngine.restoreScrollPosition()
+            webViewEngine.onResume()
         }
-        cookiePersister.restoreCookies()
+        lifecycleScope.launch { cookiePersister.restoreCookies() }
     }
 
     override fun onPause() {
         super.onPause()
         if (isMultiSiteMode) {
             multiSiteManager?.getActiveSite()?.webViewEngine?.onPause()
-            multiSiteManager?.getActiveSite()?.webView?.onPause()
         } else {
-            webView.onPause()
-            webViewEngine.saveScrollPosition()
+            webViewEngine.onPause()
         }
-        cookiePersister.saveAllCookies()
+        lifecycleScope.launch { cookiePersister.saveAllCookies() }
     }
 
     override fun onDestroy() {
         super.onDestroy()
         if (isMultiSiteMode) {
-            multiSiteManager?.getAllSites()?.forEach { site ->
-                site.webViewEngine?.destroy()
-                site.webView?.destroy()
-            }
+            multiSiteManager?.onDestroy()
             taskManager?.destroy()
             tabLayoutManager?.destroy()
             sidebarManager?.destroy()
             floatingManager?.destroy()
         } else {
-            webViewEngine.destroy()
             webView.removeAllViews()
-            webView.destroy()
+            webViewEngine.destroy()
         }
     }
 
@@ -497,7 +495,7 @@ class MainActivity : AppCompatActivity() {
             taskManager?.hide()
         } else if (floatingManager?.isModalOpen == true) {
             floatingManager?.closeModal()
-        } else if (drawerLayout.isDrawerOpen(androidx.drawerlayout.widget.DrawerLayout.START)) {
+        } else if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
             drawerLayout.closeDrawers()
         } else if (isMultiSiteMode) {
             multiSiteManager?.getActiveSite()?.webViewEngine?.onBackPressed()
@@ -543,7 +541,7 @@ class MainActivity : AppCompatActivity() {
             R.id.action_clear_cache -> { engine?.clearCache(); Toast.makeText(this, "Caché limpiado", Toast.LENGTH_SHORT).show(); true }
             R.id.action_copy_url -> { copyToClipboard(engine?.getCurrentUrl() ?: ""); true }
             R.id.action_share -> { shareUrl(engine?.getCurrentUrl() ?: "", engine?.getTitle() ?: ""); true }
-            R.id.action_find -> { engine?.webView?.findAllAsync(""); true }
+            R.id.action_find -> { engine?.getWebView()?.findAllAsync(""); true }
             R.id.action_settings -> { openSettings(); true }
             R.id.action_desktop_mode -> { toggleDesktopMode(); true }
             R.id.action_fullscreen -> { fullscreenManager.toggleFullscreen(); true }
@@ -553,7 +551,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun copyToClipboard(text: String) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.primaryClip = ClipData.newPlainText("URL", text)
+        clipboard.setPrimaryClip(ClipData.newPlainText("URL", text))
         Toast.makeText(this, "URL copiada", Toast.LENGTH_SHORT).show()
     }
 
@@ -567,10 +565,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggleDesktopMode() {
+        val engine = if (isMultiSiteMode) multiSiteManager?.getActiveSite()?.webViewEngine else webViewEngine
         val ws = if (isMultiSiteMode) multiSiteManager?.getActiveSite()?.webView?.settings else webView.settings
         ws?.let {
             val newUa = if (settings.forceDesktopMode) {
-                android.webkit.WebSettings.getDefaultUserAgent()
+                android.webkit.WebSettings.getDefaultUserAgent(this)
             } else {
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
             }

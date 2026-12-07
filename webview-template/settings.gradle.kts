@@ -1,1 +1,0 @@
-// Subproject settings - minimal

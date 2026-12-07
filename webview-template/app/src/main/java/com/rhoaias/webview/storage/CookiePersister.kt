@@ -21,7 +21,7 @@ class CookiePersister(private val context: Context) {
     /**
      * Guarda todas las cookies actuales en SharedPreferences.
      */
-    suspend fun saveAllCookies() = withContext(Dispatchers.IO) {
+    suspend fun saveAllCookies(): Unit = withContext(Dispatchers.IO) {
         try {
             val cookieString = systemCookieManager.getCookie("") ?: ""
             if (cookieString.isNotBlank()) {
@@ -36,7 +36,7 @@ class CookiePersister(private val context: Context) {
     /**
      * Guarda cookies para una URL específica.
      */
-    suspend fun saveCookiesForUrl(url: String) = withContext(Dispatchers.IO) {
+    suspend fun saveCookiesForUrl(url: String): Unit = withContext(Dispatchers.IO) {
         try {
             val cookies = systemCookieManager.getCookie(url) ?: ""
             if (cookies.isNotBlank()) {
@@ -51,7 +51,7 @@ class CookiePersister(private val context: Context) {
     /**
      * Restaura cookies desde SharedPreferences al WebView.
      */
-    suspend fun restoreCookies() = withContext(Dispatchers.IO) {
+    suspend fun restoreCookies(): Unit = withContext(Dispatchers.IO) {
         try {
             val allCookies = prefs.getString("all_cookies", "") ?: ""
             if (allCookies.isNotBlank()) {
@@ -81,7 +81,7 @@ class CookiePersister(private val context: Context) {
     /**
      * Limpia todas las cookies persistidas (para "Nueva Sesión").
      */
-    suspend fun clearAll() = withContext(Dispatchers.IO) {
+    suspend fun clearAll(): Unit = withContext(Dispatchers.IO) {
         prefs.edit().clear().apply()
         systemCookieManager.removeAllCookies(null)
         Log.d(tag, "Cookies persistidas eliminadas")
@@ -91,6 +91,6 @@ class CookiePersister(private val context: Context) {
      * Obtiene cookies guardadas para debugging.
      */
     suspend fun getSavedCookies(): String = withContext(Dispatchers.IO) {
-        return prefs.getString("all_cookies", "") ?: ""
+        prefs.getString("all_cookies", "") ?: ""
     }
 }

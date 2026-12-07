@@ -3,6 +3,9 @@ package com.rhoaias.webview.config
 import android.os.Parcel
 import android.os.Parcelable
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+private val parcelJson = Json { ignoreUnknownKeys = true }
 
 /**
  * Configuración completa del WebView generado.
@@ -138,6 +141,14 @@ data class WebViewSettings(
 
     // Firmado
     val signingConfig: SigningConfig? = null,
+
+    // Descargas
+    val allowDownloads: Boolean = true,
+
+    // Modo online: un sitio o navegador multi-sitio
+    val onlineSubMode: OnlineSubMode = OnlineSubMode.SINGLE_SITE,
+    val multiSiteConfig: MultiSiteConfig = MultiSiteConfig(),
+    val uiConfig: UiConfig = UiConfig(),
 ) : Parcelable {
 
     constructor(parcel: Parcel) : this(
@@ -234,6 +245,10 @@ data class WebViewSettings(
         mediaAndroidAuto = parcel.readInt() == 1,
         abiFilters = parcel.createStringArrayList() ?: emptyList(),
         signingConfig = parcel.readParcelable(SigningConfig::class.java.classLoader),
+        allowDownloads = parcel.readInt() == 1,
+        onlineSubMode = OnlineSubMode.valueOf(parcel.readString() ?: "SINGLE_SITE"),
+        multiSiteConfig = parcelJson.decodeFromString(MultiSiteConfig.serializer(), parcel.readString() ?: "{}"),
+        uiConfig = parcelJson.decodeFromString(UiConfig.serializer(), parcel.readString() ?: "{}"),
     ) {
         // Parcelable constructor
     }
@@ -332,6 +347,10 @@ data class WebViewSettings(
         parcel.writeInt(if (mediaAndroidAuto) 1 else 0)
         parcel.writeStringList(abiFilters)
         parcel.writeParcelable(signingConfig, flags)
+        parcel.writeInt(if (allowDownloads) 1 else 0)
+        parcel.writeString(onlineSubMode.name)
+        parcel.writeString(parcelJson.encodeToString(MultiSiteConfig.serializer(), multiSiteConfig))
+        parcel.writeString(parcelJson.encodeToString(UiConfig.serializer(), uiConfig))
     }
 
     override fun describeContents(): Int = 0
@@ -347,6 +366,11 @@ data class WebViewSettings(
     // ============================================================
     // ENUMS Y SUB-CONFIGS
     // ============================================================
+    enum class OnlineSubMode {
+        SINGLE_SITE,  // Una sola URL maestra
+        MULTI_SITE    // Navegador ligero multi-sitio
+    }
+
     enum class BuildMode {
         ONLINE,     // Solo URL remota
         OFFLINE,    // Solo assets locales

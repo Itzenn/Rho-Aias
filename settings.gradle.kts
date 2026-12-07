@@ -4,14 +4,6 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
     }
-    plugins {
-        id("com.android.application") version "8.3.0" apply false
-        id("org.jetbrains.kotlin.android") version "1.9.20" apply false
-    }
-    // Exclude the git plugin that causes issues
-    plugins {
-        id("org.gradle.git-info") apply false
-    }
 }
 
 dependencyResolutionManagement {
@@ -23,5 +15,9 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Rho-Aias"
+
+// Cada módulo vive en <carpeta>/app (ahí están src/ y proguard-rules.pro)
 include(":studio-app")
+project(":studio-app").projectDir = file("studio-app/app")
 include(":webview-template")
+project(":webview-template").projectDir = file("webview-template/app")

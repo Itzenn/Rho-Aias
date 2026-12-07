@@ -2,7 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
-    id("kotlin-kapt")
+    id("org.jetbrains.kotlin.kapt")
 }
 
 android {
@@ -44,7 +44,7 @@ android {
         }
     }
 
-    packagingOptions {
+    packaging {
         resources {
             excludes += "/META-INF/{DEPENDENCIES,LICENSE,LICENSE.txt,NOTICE,NOTICE.txt}"
         }
@@ -61,13 +61,6 @@ android {
     }
 }
 
-// Disable git properties at project level
-ext.disableGitProperties = true
-ext.gitPropertiesEnabled = false
-
-android {
-    disableGitProperties = true
-}
 
 dependencies {
     // Core Android

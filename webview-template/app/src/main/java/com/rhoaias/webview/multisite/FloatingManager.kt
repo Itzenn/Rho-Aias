@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.rhoaias.webview.R
+import androidx.core.view.ViewCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,7 +45,8 @@ class FloatingManager(
     private val tag = "FloatingManager"
     private var floatingPill: View? = null
     private var modalBottomSheet: View? = null
-    private var isModalOpen = false
+    var isModalOpen = false
+        private set
     private var isAnimating = false
 
     fun initialize(position: com.rhoaias.webview.config.FloatingPosition) {
@@ -65,7 +67,7 @@ class FloatingManager(
         // Configurar forma de píldora con elevation
         val shape = GradientDrawable().apply {
             cornerRadius = config.floatingPillCornerRadius.toFloat()
-            color = ContextCompat.getColor(context, R.color.floating_pill_background)
+            setColor(ContextCompat.getColor(context, R.color.floating_pill_background))
         }
         pillContainer.background = shape
         ViewCompat.setElevation(pillContainer, config.floatingPillElevation)
@@ -105,7 +107,7 @@ class FloatingManager(
         // Configurar forma redondeada superior
         val shape = GradientDrawable().apply {
             cornerRadius = 28f
-            color = ContextCompat.getColor(context, R.color.modal_background)
+            setColor(ContextCompat.getColor(context, R.color.modal_background))
             setStroke(1, ContextCompat.getColor(context, R.color.modal_border))
         }
         sheetContainer.background = shape
@@ -265,9 +267,9 @@ class FloatingManager(
     }
 
     fun destroy() {
-        floatingPill?.animate().alpha(0f).scaleX(0.8f).scaleY(0.8f).setDuration(200).withEndAction {
+        floatingPill?.animate()?.alpha(0f)?.scaleX(0.8f)?.scaleY(0.8f)?.setDuration(200)?.withEndAction {
             container.removeView(floatingPill!!)
-        }.start()
+        }?.start()
         closeModal()
     }
 }

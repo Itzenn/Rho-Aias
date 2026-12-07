@@ -31,7 +31,7 @@
             android:textColor="?attr/colorOnSurface"
             android:maxLines="1"
             android:ellipsize="end"
-            android:fontFamily="@font/roboto_medium" />
+            android:fontFamily="sans-serif-medium" />
 
         <TextView
             android:id="@+id/task_site_url"
@@ -97,7 +97,7 @@
             android:layout_marginTop="4dp"
             android:progress="0"
             android:visibility="gone"
-            style="@style/Widget.Material3.ProgressIndicator.Linear" />
+            style="@style/Widget.Material3.LinearProgressIndicator" />
 
     </LinearLayout>
 

@@ -3,6 +3,7 @@ package com.rhoaias.webview.ui
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Build
 import android.view.MenuItem
 import android.view.View
 import android.widget.FrameLayout
@@ -17,7 +18,7 @@ import com.rhoaias.webview.config.WebViewSettings
  */
 class ToolbarController(
     private val activity: Activity,
-    private val toolbar: Toolbar,
+    val toolbar: Toolbar,
     private val config: WebViewSettings.ToolbarConfig
 ) {
 
@@ -35,7 +36,7 @@ class ToolbarController(
             setBackgroundColor(Color.parseColor(config.backgroundColor))
             setTitleTextColor(Color.parseColor(config.textColor))
             setSubtitleTextColor(Color.parseColor(config.textColor))
-            navigationIcon?.setColorFilter(Color.parseColor(config.iconColor))
+            navigationIcon?.setTint(Color.parseColor(config.iconColor))
             
             // Configurar elevación
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {

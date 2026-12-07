@@ -54,4 +54,10 @@
     <!-- Task Manager -->
     <string name="task_manager_title">Gestor de Tareas Web</string>
     <string name="task_manager_stats">%d sitios • %s MB totales</string>
+    <!-- Añadidas para que compile -->
+    <string name="url">URL</string>
+    <string name="clear_cache">Borrar caché</string>
+    <string name="close_task_manager">Cerrar administrador de tareas</string>
+    <string name="new_session">Nueva sesión</string>
+    <string name="settings">Ajustes</string>
 </resources>
