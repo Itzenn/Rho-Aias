@@ -18,5 +18,8 @@ include(":studio-app")
 include(":webview-template")
 
 // Disable git properties globally
-settings.gradle.properties["git.properties.enabled"] = false
-settings.gradle.properties["org.gradle.project.disableGitProperties"] = true
+configure<SettingsExtension> {
+    settings.gradle.properties["git.properties.enabled"] = false
+    settings.gradle.properties["org.gradle.project.disableGitProperties"] = true
+    settings.gradle.properties["android.disableGitProperties"] = true
+}

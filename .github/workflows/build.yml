@@ -59,6 +59,10 @@ jobs:
           gradle-version: '8.5'
 
       - name: Build WebView Template
+        env:
+          ORG_GRADLE_PROJECT_disableGitProperties: "true"
+          ORG_GRADLE_PROJECT_git_properties_enabled: "false"
+          ORG_GRADLE_PROJECT_android_disableGitProperties: "true"
         run: |
           ./gradlew :webview-template:assembleRelease \
             --no-daemon \
@@ -121,14 +125,15 @@ jobs:
           cat config.json
 
       - name: Build Studio App
+        env:
+          ORG_GRADLE_PROJECT_disableGitProperties: "true"
+          ORG_GRADLE_PROJECT_git_properties_enabled: "false"
+          ORG_GRADLE_PROJECT_android_disableGitProperties: "true"
         run: |
           ./gradlew :studio-app:assemble${{ github.event.inputs.build_type }} \
             -PconfigFile=config.json \
             --no-daemon \
-            --stacktrace \
-            -Dorg.gradle.project.disableGitProperties=true \
-            -Dgit.properties.enabled=false \
-            -Pgit.properties.enabled=false
+            --stacktrace
 
       - name: Upload Studio APK
         uses: actions/upload-artifact@v4
