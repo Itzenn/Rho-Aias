@@ -32,7 +32,7 @@ jobs:
       - name: Compilar APK release
         run: |
           chmod +x ./gradlew
-          ./gradlew :webview-template:assembleRelease :webview-template:assembleDebug --no-daemon
+          ./gradlew :webview-template:assembleRelease :webview-template:assembleDebug :studio-app:assembleRelease --no-daemon
 
       - name: Emulador - instalar, abrir y capturar logcat
         uses: reactivecircus/android-emulator-runner@v2
@@ -58,6 +58,14 @@ jobs:
             adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" || true
             adb shell dumpsys activity activities | grep -q "crash.CrashActivity" && echo "PANTALLA_ERROR=SI" || echo "PANTALLA_ERROR=NO"
             adb exec-out screencap -p > pantalla_error.png || true
+            adb install -r studio-app/app/build/outputs/apk/release/*.apk
+            adb logcat -c
+            adb shell monkey -p com.rhoaias.studio -c android.intent.category.LAUNCHER 1
+            sleep 15
+            adb shell dumpsys activity activities | grep -E "topResumedActivity" || true
+            adb shell dumpsys activity activities | grep "topResumedActivity" | grep -q "studio/.MainActivity" && echo "ESTUDIO_VIVO=SI" || echo "ESTUDIO_VIVO=NO"
+            adb exec-out screencap -p > estudio.png || true
+            adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -60 || true
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -66,5 +74,6 @@ jobs:
           path: |
             crash.txt
             pantalla_error.png
+            estudio.png
             logcat.txt
           if-no-files-found: ignore

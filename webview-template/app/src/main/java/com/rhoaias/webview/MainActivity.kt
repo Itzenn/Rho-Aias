@@ -381,7 +381,11 @@ class MainActivity : AppCompatActivity() {
             val inputStream = assets.open("config.json")
             val json = inputStream.readBytes().decodeToString()
             inputStream.close()
-            kotlinx.serialization.json.Json.decodeFromString(json)
+            kotlinx.serialization.json.Json {
+                ignoreUnknownKeys = true
+                coerceInputValues = true
+                isLenient = true
+            }.decodeFromString<WebViewSettings>(json)
         } catch (e: Exception) {
             Log.w(tag, "No se pudo cargar config.json, usando defaults", e)
             WebViewSettings(

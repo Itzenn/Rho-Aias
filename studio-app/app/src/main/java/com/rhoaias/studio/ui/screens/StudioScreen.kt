@@ -1,405 +1,91 @@
 package com.rhoaias.studio.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.FilledTextField
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.icons.Icons
-import androidx.compose.material3.icons.filled.ArrowBack
-import androidx.compose.material3.icons.filled.ArrowForward
-import androidx.compose.material3.icons.filled.Build
-import androidx.compose.material3.icons.filled.Check
-import androidx.compose.material3.icons.filled.Close
-import androidx.compose.material3.icons.filled.Delete
-import androidx.compose.material3.icons.filled.Edit
-import androidx.compose.material3.icons.filled.Folder
-import androidx.compose.material3.icons.filled.Home
-import androidx.compose.material3.icons.filled.Info
-import androidx.compose.material3.icons.filled.Lock
-import androidx.compose.material3.icons.filled.Menu
-import androidx.compose.material3.icons.filled.Palette
-import androidx.compose.material3.icons.filled.Save
-import androidx.compose.material3.icons.filled.Security
-import androidx.compose.material3.icons.filled.Settings
-import androidx.compose.material3.icons.filled.Share
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.numeric
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.rhoaias.studio.domain.model.AppConfig
 import com.rhoaias.studio.domain.model.BuildMode
 import com.rhoaias.studio.domain.model.ContextMenuStyle
-import com.rhoaias.studio.domain.model.LaunchMode
-import com.rhoaias.studio.domain.model.PermissionConfig
-import com.rhoaias.studio.domain.model.SecurityConfig
-import com.rhoaias.studio.domain.model.SigningConfig
+import com.rhoaias.studio.domain.model.FloatingPosition
+import com.rhoaias.studio.domain.model.NavigationPosition
+import com.rhoaias.studio.domain.model.NavigationStyle
+import com.rhoaias.studio.domain.model.OnlineSubMode
+import com.rhoaias.studio.domain.model.SidebarDirection
 import com.rhoaias.studio.domain.model.SoftInputMode
-import com.rhoaias.studio.domain.model.UiConfig
-import com.rhoaias.studio.domain.model.WebViewSettingsConfig
-import com.rhoaias.studio.ui.theme.StudioTheme
+import com.rhoaias.studio.ui.viewmodel.StudioViewModel
 
+private val TABS = listOf("General", "Sitios", "Permisos", "WebView", "Seguridad", "UI/UX", "Media", "Firmado", "Compilación")
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StudioScreen(
-    config: AppConfig,
-    onConfigChange: (AppConfig) -> Unit,
-    onBuildClick: () -> Unit,
-    onImportAssets: () -> Unit,
-    isBuilding: Boolean,
-    buildProgress: Int,
-    buildStatus: String
-) {
-    var selectedTab by remember { mutableStateOf(0) }
-    val tabs = listOf("General", "Permisos", "WebView", "Seguridad", "UI/UX", "Media", "Firmado")
+fun StudioScreen(vm: StudioViewModel) {
+    val config by vm.config.collectAsState()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Rho Aias Studio", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = StudioTheme.colorScheme.primaryContainer),
-                actions = {
-                    IconButton(onClick = onBuildClick) {
-                        Icon(Icons.Default.Build, contentDescription = "Compilar APK")
-                    }
-                }
-            )
-        }
+        topBar = { TopAppBar(title = { Text("Rho-Aias Studio", fontWeight = FontWeight.Bold) }) },
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
-        ) {
-            // Tabs
-            ScrollableTabRow(
-                selectedTabIndex = selectedTab,
-                onTabSelected = { selectedTab = it },
-                indicatorColor = StudioTheme.colorScheme.primary,
-                dividerColor = StudioTheme.colorScheme.outlineVariant
-            ) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        text = { Text(title, fontSize = 12.sp) }
-                    )
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
+                TABS.forEachIndexed { i, title ->
+                    Tab(selected = tab == i, onClick = { tab = i }, text = { Text(title) })
                 }
             }
-
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-
-            // Contenido de cada tab
-            when (selectedTab) {
-                0 -> GeneralTab(config, onConfigChange)
-                1 -> PermissionsTab(config, onConfigChange)
-                2 -> WebViewTab(config, onConfigChange)
-                3 -> SecurityTab(config, onConfigChange)
-                4 -> UiTab(config, onConfigChange)
-                5 -> MediaTab(config, onConfigChange)
-                6 -> SigningTab(config, onConfigChange)
-            }
-
-            // Barra de progreso de build
-            if (isBuilding) {
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = androidx.compose.material3.CardDefaults.cardColors(
-                        containerColor = StudioTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Compilando APK...", fontWeight = FontWeight.Bold)
-                            Text("$buildProgress%")
-                        }
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                        androidx.compose.material3.LinearProgressIndicator(progress = buildProgress / 100f)
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                        Text(buildStatus, style = androidx.compose.material3.Typography.bodySmall)
+            if (tab == TABS.lastIndex) {
+                BuildTab(vm, config)
+            } else {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
+                    val onChange: (AppConfig) -> Unit = { vm.updateConfig(it) }
+                    when (tab) {
+                        0 -> GeneralTab(config, onChange)
+                        1 -> SitesTab(vm, config)
+                        2 -> PermissionsTab(config, onChange)
+                        3 -> WebViewTab(config, onChange)
+                        4 -> SecurityTab(config, onChange)
+                        5 -> UiTab(config, onChange)
+                        6 -> MediaTab(config, onChange)
+                        7 -> SigningTab(config, onChange)
                     }
-                }
-            }
-        }
-    }
-}
-
-// ============================================================
-// TAB: GENERAL
-// ============================================================
-@Composable
-fun GeneralTab(config: AppConfig, onChange: (AppConfig) -> Unit) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Identidad de la App", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    FilledTextField(
-                        value = config.name,
-                        onValueChange = { onChange(config.copy(name = it)) },
-                        label = { Text("Nombre de la App") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                    
-                    FilledTextField(
-                        value = config.packageName,
-                        onValueChange = { onChange(config.copy(packageName = it)) },
-                        label = { Text("Package Name (ID único)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text)
-                    )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                    
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        FilledTextField(
-                            value = config.versionCode.toString(),
-                            onValueChange = { onChange(config.copy(versionCode = it.toIntOrNull() ?: 1)) },
-                            label = { Text("Version Code") },
-                            modifier = Modifier.weight(1f).padding(end = 8.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
-                        )
-                        FilledTextField(
-                            value = config.versionName,
-                            onValueChange = { onChange(config.copy(versionName = it)) },
-                            label = { Text("Version Name") },
-                            modifier = Modifier.weight(1f).padding(start = 8.dp)
-                        )
-                    }
-                }
-            }
-        }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Modo de Compilación", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    Text("Define cómo carga la app el contenido web", style = androidx.compose.material3.Typography.bodyMedium)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                    
-                    ExposedDropdownMenuBox(
-                        expanded = { /* TODO */ },
-                        onExpandedChange = { /* TODO */ },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        // Simplificado - usar RadioButtons
-                        androidx.compose.foundation.layout.Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            BuildMode.values().forEach { mode ->
-                                androidx.compose.material3.RadioButton(
-                                    selected = config.buildMode == mode,
-                                    onClick = { onChange(config.copy(buildMode = mode)) },
-                                    modifier = Modifier.fillMaxWidth().fillMaxWidth()
-                                ) {
-                                    androidx.compose.foundation.layout.Row(
-                                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        androidx.compose.foundation.layout.Column {
-                                            Text(mode.name, style = androidx.compose.material3.Typography.titleMedium)
-                                            Text(
-                                                when (mode) {
-                                                    BuildMode.ONLINE -> "Carga solo desde URL remota. Requiere internet. APK más pequeño (~3-5 MB)"
-                                                    BuildMode.OFFLINE -> "Recursos embebidos en el APK. Funciona sin internet. APK mediano (~8-20 MB)"
-                                                    BuildMode.HYBRID -> "UI base local + APIs remotas. Equilibrio tamaño/funcionalidad (~5-15 MB)"
-                                                },
-                                                style = androidx.compose.material3.Typography.bodySmall,
-                                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("URL de Inicio", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    FilledTextField(
-                        value = config.startUrl,
-                        onValueChange = { onChange(config.copy(startUrl = it)) },
-                        label = { Text("URL (http/https)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri)
-                    )
-                }
-            }
-        }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("SDK Versions", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        FilledTextField(
-                            value = config.minSdk.toString(),
-                            onValueChange = { onChange(config.copy(minSdk = it.toIntOrNull() ?: 21)) },
-                            label = { Text("minSdk") },
-                            modifier = Modifier.weight(1f).padding(end = 8.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
-                        )
-                        FilledTextField(
-                            value = config.targetSdk.toString(),
-                            onValueChange = { onChange(config.copy(targetSdk = it.toIntOrNull() ?: 34)) },
-                            label = { Text("targetSdk") },
-                            modifier = Modifier.weight(1f).padding(start = 8.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
-                        )
-                    }
-                }
-            }
-        }
-        
-        items(1) {
-            if (config.buildMode != BuildMode.ONLINE) {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Assets Offline", style = androidx.compose.material3.Typography.titleLarge)
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                        Text("Sube un .ZIP con tu build web (index.html, assets, etc.)", style = androidx.compose.material3.Typography.bodyMedium)
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = { /* onImportAssets() */ },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            androidx.compose.foundation.layout.Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(Icons.Default.Folder, contentDescription = "")
-                                androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                                Text("Seleccionar ZIP de Assets")
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ============================================================
-// TAB: PERMISOS
-// ============================================================
-@Composable
-fun PermissionsTab(config: AppConfig, onChange: (AppConfig) -> Unit) {
-    val perms = config.permissions
-    
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Permisos Básicos", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    PermissionRow("Internet", "Requerido para cargar contenido web", perms.internet) { onChange(config.copy(permissions = perms.copy(internet = it))) }
-                    PermissionRow("Estado de Red", "Detectar conectividad", perms.networkState) { onChange(config.copy(permissions = perms.copy(networkState = it))) }
-                }
-            }
-        }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Almacenamiento", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    PermissionRow("Leer Almacenamiento", "Acceso a archivos del usuario", perms.storageRead) { onChange(config.copy(permissions = perms.copy(storageRead = it))) }
-                    PermissionRow("Escribir Almacenamiento", "Guardar descargas, capturas", perms.storageWrite) { onChange(config.copy(permissions = perms.copy(storageWrite = it))) }
-                }
-            }
-        }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Hardware", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    PermissionRow("Cámara", "Videollamadas, escaneo QR", perms.camera) { onChange(config.copy(permissions = perms.copy(camera = it))) }
-                    PermissionRow("Micrófono", "Llamadas de voz, grabaciones", perms.microphone) { onChange(config.copy(permissions = perms.copy(microphone = it))) }
-                    PermissionRow("Ubicación", "GPS, servicios de localización", perms.location) { onChange(config.copy(permissions = perms.copy(location = it))) }
-                    PermissionRow("Bluetooth Connect", "Conectar dispositivos BT", perms.bluetoothConnect) { onChange(config.copy(permissions = perms.copy(bluetoothConnect = it))) }
-                    PermissionRow("Bluetooth Scan", "Escanear dispositivos BT", perms.bluetoothScan) { onChange(config.copy(permissions = perms.copy(bluetoothScan = it))) }
-                    PermissionRow("Estado Wi-Fi", "Detectar redes Wi-Fi", perms.wifiState) { onChange(config.copy(permissions = perms.copy(wifiState = it))) }
-                }
-            }
-        }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Sistema / UI", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    PermissionRow("Mantener Pantalla", "WAKE_LOCK - evita suspensión", perms.wakeLock) { onChange(config.copy(permissions = perms.copy(wakeLock = it))) }
-                    PermissionRow("Ventana Flotante", "SYSTEM_ALERT_WINDOW - overlay", perms.systemAlertWindow) { onChange(config.copy(permissions = perms.copy(systemAlertWindow = it))) }
-                    PermissionRow("Notificaciones", "POST_NOTIFICATIONS", perms.notifications) { onChange(config.copy(permissions = perms.copy(notifications = it))) }
-                    PermissionRow("Vibración", "Feedback háptico", perms.vibrate) { onChange(config.copy(permissions = perms.copy(vibrate = it))) }
-                    PermissionRow("Instalar Paquetes", "REQUEST_INSTALL_PACKAGES", perms.installPackages) { onChange(config.copy(permissions = perms.copy(installPackages = it))) }
+                    Spacer(Modifier.padding(24.dp))
                 }
             }
         }
@@ -407,367 +93,312 @@ fun PermissionsTab(config: AppConfig, onChange: (AppConfig) -> Unit) {
 }
 
 @Composable
-fun PermissionRow(title: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            Text(title, style = androidx.compose.material3.Typography.titleMedium)
-            Text(description, style = androidx.compose.material3.Typography.bodySmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+private fun GeneralTab(c: AppConfig, onChange: (AppConfig) -> Unit) {
+    SectionCard("Identidad") {
+        TextRow("Nombre de la app", c.name) { onChange(c.copy(name = it)) }
+        TextRow("Nombre de paquete", c.packageName, supporting = "Ej.: com.abry.miapp") {
+            onChange(c.copy(packageName = it.filter { ch -> ch.isLetterOrDigit() || ch == '.' || ch == '_' }))
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        IntRow("Versión (código)", c.versionCode) { onChange(c.copy(versionCode = it)) }
+        TextRow("Versión (nombre)", c.versionName) { onChange(c.copy(versionName = it)) }
     }
-}
-
-// ============================================================
-// TAB: WEBVIEW
-// ============================================================
-@Composable
-fun WebViewTab(config: AppConfig, onChange: (AppConfig) -> Unit) {
-    val ws = config.webViewSettings
-    
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Configuración Básica", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    ToggleRow("JavaScript", "Habilitar JS (recomendado)", ws.javaScriptEnabled) { onChange(config.copy(webViewSettings = ws.copy(javaScriptEnabled = it))) }
-                    ToggleRow("DOM Storage", "localStorage / sessionStorage", ws.domStorageEnabled) { onChange(config.copy(webViewSettings = ws.copy(domStorageEnabled = it))) }
-                    ToggleRow("Database API", "Web SQL / IndexedDB", ws.databaseEnabled) { onChange(config.copy(webViewSettings = ws.copy(databaseEnabled = it))) }
-                    ToggleRow("App Cache", "Cache de aplicación HTML5", ws.appCacheEnabled) { onChange(config.copy(webViewSettings = ws.copy(appCacheEnabled = it))) }
-                    ToggleRow("Contenido Mixto", "Permitir HTTP en HTTPS", ws.allowMixedContent) { onChange(config.copy(webViewSettings = ws.copy(allowMixedContent = it))) }
-                    ToggleRow("Cargar Imágenes", "Carga automática de imágenes", ws.loadsImagesAutomatically) { onChange(config.copy(webViewSettings = ws.copy(loadsImagesAutomatically = it))) }
-                    ToggleRow("Zoom", "Controles de zoom", ws.supportZoom) { onChange(config.copy(webViewSettings = ws.copy(supportZoom = it))) }
-                    ToggleRow("Safe Browsing", "Protección Google Safe Browsing", ws.safeBrowsingEnabled) { onChange(config.copy(webViewSettings = ws.copy(safeBrowsingEnabled = it))) }
-                }
-            }
+    SectionCard("Modo de compilación") {
+        ChoiceRow("Modo", BuildMode.entries.toList(), c.buildMode, {
+            when (it) { BuildMode.ONLINE -> "Online"; BuildMode.OFFLINE -> "Offline"; BuildMode.HYBRID -> "Híbrido" }
+        }) { onChange(c.copy(buildMode = it)) }
+        if (c.buildMode == BuildMode.ONLINE) {
+            ChoiceRow("Arquitectura de navegación", OnlineSubMode.entries.toList(), c.onlineSubMode, {
+                if (it == OnlineSubMode.SINGLE_SITE) "Sitio único" else "Multisitio"
+            }) { onChange(c.copy(onlineSubMode = it)) }
         }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Avanzado", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    ToggleRow("User Agent Desktop", "Forzar modo escritorio", ws.forceDesktopMode) { onChange(config.copy(webViewSettings = ws.copy(forceDesktopMode = it))) }
-                    ToggleRow("Modo Oscuro Forzado", "Algoritmo automático en sitios claros", ws.forceDarkMode) { onChange(config.copy(webViewSettings = ws.copy(forceDarkMode = it))) }
-                    ToggleRow("Ignorar Errores SSL", "Útil para desarrollo", ws.ignoreSslErrors) { onChange(config.copy(webViewSettings = ws.copy(ignoreSslErrors = it))) }
-                    ToggleRow("Auto-recuperar Crash", "Recargar si WebView muere", ws.autoRecoverCrash) { onChange(config.copy(webViewSettings = ws.copy(autoRecoverCrash = it))) }
-                    ToggleRow("Bloquear Enlaces Externos", "Mantener navegación dentro", ws.blockExternalLinks) { onChange(config.copy(webViewSettings = ws.copy(blockExternalLinks = it))) }
-                    
-                    FilledTextField(
-                        value = ws.customUserAgent,
-                        onValueChange = { onChange(config.copy(webViewSettings = ws.copy(customUserAgent = it))) },
-                        label = { Text("User Agent Personalizado (vacío = automático)") },
-                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
-                    )
-                    
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                    
-                    androidx.compose.material3.Slider(
-                        value = ws.textZoomPercent.toFloat(),
-                        onValueChange = { onChange(config.copy(webViewSettings = ws.copy(textZoomPercent = it.roundToInt()))) },
-                        valueRange = 50f..200f,
-                        steps = 15
-                    ) {
-                        Text("Zoom de Texto: ${ws.textZoomPercent}%")
-                    }
-                }
-            }
+        if (c.onlineSubMode == OnlineSubMode.SINGLE_SITE || c.buildMode != BuildMode.ONLINE) {
+            TextRow("URL de inicio", c.startUrl, KeyboardType.Uri) { onChange(c.copy(startUrl = it.trim())) }
+        } else {
+            Text("Los sitios se configuran en la pestaña Sitios.", style = MaterialTheme.typography.bodySmall)
         }
+    }
+    SectionCard("SDK") {
+        IntRow("minSdk", c.minSdk) { onChange(c.copy(minSdk = it)) }
+        IntRow("targetSdk", c.targetSdk) { onChange(c.copy(targetSdk = it)) }
     }
 }
 
 @Composable
-fun ToggleRow(title: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            Text(title, style = androidx.compose.material3.Typography.titleMedium)
-            Text(description, style = androidx.compose.material3.Typography.bodySmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
+private fun SitesTab(vm: StudioViewModel, c: AppConfig) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    var newUrl by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    val ms = c.multiSiteConfig
+    val nav = c.uiConfig.multiSiteNavigation
 
-// ============================================================
-// TAB: SEGURIDAD
-// ============================================================
-@Composable
-fun SecurityTab(config: AppConfig, onChange: (AppConfig) -> Unit) {
-    val sec = config.securityConfig
-    
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Ad-Blocker", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    ToggleRow("Habilitar Ad-Blocker", "Bloqueo de anuncios y trackers", sec.enableAdBlocker) { onChange(config.copy(securityConfig = sec.copy(enableAdBlocker = it))) }
-                    ToggleRow("Privacy Guard", "Anti-tracking, anti-fingerprinting", sec.enablePrivacyGuard) { onChange(config.copy(securityConfig = sec.copy(enablePrivacyGuard = it))) }
-                    
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                    Text("Tipos de bloqueo", style = androidx.compose.material3.Typography.titleMedium)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                    
-                    ToggleRow("Banners", "Anuncios tipo banner", sec.blockBanners) { onChange(config.copy(securityConfig = sec.copy(blockBanners = it))) }
-                    ToggleRow("Pop-ups", "Ventanas emergentes", sec.blockPopups) { onChange(config.copy(securityConfig = sec.copy(blockPopups = it))) }
-                    ToggleRow("Pop-unders", "Ventanas detrás", sec.blockPopunders) { onChange(config.copy(securityConfig = sec.copy(blockPopunders = it))) }
-                    ToggleRow("Anuncios Nativos", "Contenido patrocinado integrado", sec.blockNativeAds) { onChange(config.copy(securityConfig = sec.copy(blockNativeAds = it))) }
-                    ToggleRow("Video Ads", "Pre-roll, mid-roll, out-stream", sec.blockVideoAds) { onChange(config.copy(securityConfig = sec.copy(blockVideoAds = it))) }
-                }
-            }
-        }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Anti-Tracking", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    ToggleRow("Cookies Tracking", "Cookies de terceros rastreadoras", sec.blockTrackingCookies) { onChange(config.copy(securityConfig = sec.copy(blockTrackingCookies = it))) }
-                    ToggleRow("Redirección Tracking", "Links con redirección de tracking", sec.blockRedirectTracking) { onChange(config.copy(securityConfig = sec.copy(blockRedirectTracking = it))) }
-                    ToggleRow("Píxeles Seguimiento", "Tracking pixels 1x1", sec.blockTrackingPixels) { onChange(config.copy(securityConfig = sec.copy(blockTrackingPixels = it))) }
-                    ToggleRow("Fingerprinting", "Canvas, AudioContext, Battery, WebRTC", sec.blockFingerprinting) { onChange(config.copy(securityConfig = sec.copy(blockFingerprinting = it))) }
-                    ToggleRow("Scripts Analítica", "GA, Mixpanel, Hotjar, etc.", sec.blockAnalyticsScripts) { onChange(config.copy(securityConfig = sec.copy(blockAnalyticsScripts = it))) }
-                    ToggleRow("Widgets Sociales", "Botones Like/Share/Facebook/Twitter", sec.blockSocialWidgets) { onChange(config.copy(securityConfig = sec.copy(blockSocialWidgets = it))) }
-                    ToggleRow("URL Trackers", "UTM, fbclid, gclid, etc.", sec.blockUrlTrackers) { onChange(config.copy(securityConfig = sec.copy(blockUrlTrackers = it))) }
-                    ToggleRow("Supercookies", "LocalStorage tracking persistente", sec.blockSupercookies) { onChange(config.copy(securityConfig = sec.copy(blockSupercookies = it))) }
-                    ToggleRow("Bloquear LocalStorage", "Deshabilitar localStorage completamente", sec.blockLocalStorage) { onChange(config.copy(securityConfig = sec.copy(blockLocalStorage = it))) }
-                }
-            }
-        }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Cookies", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    ToggleRow("Cookies 3rd Party", "Permitir cookies de terceros", config.webViewSettings.allowThirdPartyCookies) { 
-                        onChange(config.copy(webViewSettings = config.webViewSettings.copy(allowThirdPartyCookies = it))) 
-                    }
-                    ToggleRow("Persistir Cookies", "Guardar en disco entre sesiones", config.webViewSettings.persistCookies) { 
-                        onChange(config.copy(webViewSettings = config.webViewSettings.copy(persistCookies = it))) 
-                    }
-                    ToggleRow("Sesión Nueva (Limpiar)", "Borrar cookies al iniciar app", config.webViewSettings.clearCookiesOnNewSession) { 
-                        onChange(config.copy(webViewSettings = config.webViewSettings.copy(clearCookiesOnNewSession = it))) 
-                    }
-                    ToggleRow("IndexedDB", "Base de datos cliente avanzada", config.webViewSettings.enableIndexedDB) { 
-                        onChange(config.copy(webViewSettings = config.webViewSettings.copy(enableIndexedDB = it))) 
-                    }
-                }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val text = try {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
+            } catch (e: Exception) { "" }
+            val r = vm.importMarkdown(text)
+            message = buildString {
+                append("Importados: ${r.accepted.size}. Rechazados: ${r.rejected.size}.")
+                r.rejected.take(5).forEach { (line, raw) -> append("\nLínea $line: ${raw.take(60)}") }
+                if (r.rejected.size > 5) append("\n…")
             }
         }
     }
-}
 
-// ============================================================
-// TAB: UI/UX
-// ============================================================
-@Composable
-fun UiTab(config: AppConfig, onChange: (AppConfig) -> Unit) {
-    val ui = config.uiConfig
-    val ws = config.webViewSettings
-    
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Toolbar", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    ToggleRow("Visible", "Mostrar barra superior", ui.toolbar.visible) { onChange(config.copy(uiConfig = ui.copy(toolbar = ui.toolbar.copy(visible = it)))) }
-                    ToggleRow("Título", "Mostrar título de la página", ui.toolbar.showTitle) { onChange(config.copy(uiConfig = ui.copy(toolbar = ui.toolbar.copy(showTitle = it)))) }
-                    ToggleRow("URL", "Mostrar URL actual", ui.toolbar.showUrl) { onChange(config.copy(uiConfig = ui.copy(toolbar = ui.toolbar.copy(showUrl = it)))) }
-                    ToggleRow("Botón Atrás", "Navegar atrás", ui.toolbar.showBackButton) { onChange(config.copy(uiConfig = ui.copy(toolbar = ui.toolbar.copy(showBackButton = it)))) }
-                    ToggleRow("Botón Adelante", "Navegar adelante", ui.toolbar.showForwardButton) { onChange(config.copy(uiConfig = ui.copy(toolbar = ui.toolbar.copy(showForwardButton = it)))) }
-                    ToggleRow("Botón Recargar", "Recargar página", ui.toolbar.showReloadButton) { onChange(config.copy(uiConfig = ui.copy(toolbar = ui.toolbar.copy(showReloadButton = it)))) }
-                    ToggleRow("Botón Menú", "Menú overflow", ui.toolbar.showMenuButton) { onChange(config.copy(uiConfig = ui.copy(toolbar = ui.toolbar.copy(showMenuButton = it)))) }
-                }
-            }
-        }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Interacción", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    ToggleRow("Selección Texto", "Permitir seleccionar/copiar texto", ui.allowTextSelection) { onChange(config.copy(uiConfig = ui.copy(allowTextSelection = it))) }
-                    ToggleRow("Copiar/Pegar", "Portapapeles en WebView", ui.allowCopyPaste) { onChange(config.copy(uiConfig = ui.copy(allowCopyPaste = it))) }
-                    ToggleRow("Menú Contextual", "Click largo en elementos", ui.allowContextMenu) { onChange(config.copy(uiConfig = ui.copy(allowContextMenu = it))) }
-                    
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                    Text("Estilo Menú Contextual", style = androidx.compose.material3.Typography.titleMedium)
-                    // Radio buttons para ContextMenuStyle
-                }
-            }
-        }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Navegación e Historial", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    ToggleRow("Guardar Scroll", "Recordar posición en página", ui.saveScrollPosition) { onChange(config.copy(uiConfig = ui.copy(saveScrollPosition = it))) }
-                    ToggleRow("Restaurar Scroll", "Volver a posición guardada", ui.restoreScrollPosition) { onChange(config.copy(uiConfig = ui.copy(restoreScrollPosition = it))) }
-                    ToggleRow("Preservar Historial", "No recargar al ir atrás", ui.preserveHistoryState) { onChange(config.copy(uiConfig = ui.copy(preserveHistoryState = it))) }
-                }
-            }
-        }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Comportamiento", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    // Soft Input Mode
-                    Text("Teclado: ${ui.softInputMode.name}", style = androidx.compose.material3.Typography.bodyMedium)
-                    
-                    // Launch Mode
-                    Text("Launch Mode: ${ui.launchMode.name}", style = androidx.compose.material3.Typography.bodyMedium)
-                }
+    fun setNav(style: NavigationStyle? = null, pos: NavigationPosition? = null, dir: SidebarDirection? = null, fpos: FloatingPosition? = null) {
+        val newMs = ms.copy(
+            navigationStyle = style ?: ms.navigationStyle,
+            navigationPosition = pos ?: ms.navigationPosition,
+            sidebarDirection = dir ?: ms.sidebarDirection,
+            floatingPosition = fpos ?: ms.floatingPosition,
+        )
+        val newNav = nav.copy(
+            style = newMs.navigationStyle, position = newMs.navigationPosition,
+            sidebarDirection = newMs.sidebarDirection, floatingPosition = newMs.floatingPosition,
+        )
+        vm.updateConfig(c.copy(multiSiteConfig = newMs, uiConfig = c.uiConfig.copy(multiSiteNavigation = newNav)))
+    }
+
+    if (c.onlineSubMode != OnlineSubMode.MULTI_SITE || c.buildMode != BuildMode.ONLINE) {
+        SectionCard("Modo multisitio") {
+            Text("Estos sitios se usan cuando el modo es Online → Multisitio.")
+            Spacer(Modifier.padding(4.dp))
+            Button(onClick = { vm.updateConfig(c.copy(buildMode = BuildMode.ONLINE, onlineSubMode = OnlineSubMode.MULTI_SITE)) }) {
+                Text("Activar multisitio")
             }
         }
     }
-}
 
-// ============================================================
-// TAB: MEDIA
-// ============================================================
-@Composable
-fun MediaTab(config: AppConfig, onChange: (AppConfig) -> Unit) {
-    val media = config.mediaConfig
-    
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Reproducción", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    ToggleRow("Auto-play", "Reproducir video/audio automáticamente", media.autoPlay) { onChange(config.copy(mediaConfig = media.copy(autoPlay = it))) }
-                    ToggleRow("Background Playback", "Continuar audio al minimizar", media.backgroundPlayback) { onChange(config.copy(mediaConfig = media.copy(backgroundPlayback = it))) }
-                    ToggleRow("Controles Pantalla Bloqueo", "MediaSession en lock screen", media.lockScreenControls) { onChange(config.copy(mediaConfig = media.copy(lockScreenControls = it))) }
-                    ToggleRow("Android Auto", "Integración con Android Auto", media.androidAuto) { onChange(config.copy(mediaConfig = media.copy(androidAuto = it))) }
-                }
+    SectionCard("Estilo de navegación") {
+        ChoiceRow("Estilo", NavigationStyle.entries.toList(), ms.navigationStyle, {
+            when (it) { NavigationStyle.TABS -> "Pestañas"; NavigationStyle.SIDEBAR -> "Barra lateral"; NavigationStyle.FLOATING -> "Menú flotante" }
+        }) { setNav(style = it) }
+        when (ms.navigationStyle) {
+            NavigationStyle.TABS -> ChoiceRow("Posición", NavigationPosition.entries.toList(), ms.navigationPosition,
+                { if (it == NavigationPosition.TOP) "Arriba" else "Abajo" }) { setNav(pos = it) }
+            NavigationStyle.SIDEBAR -> {
+                ChoiceRow("Botón de menú", NavigationPosition.entries.toList(), ms.navigationPosition,
+                    { if (it == NavigationPosition.TOP) "Arriba" else "Abajo" }) { setNav(pos = it) }
+                ChoiceRow("Lado de la barra", SidebarDirection.entries.toList(), ms.sidebarDirection,
+                    { if (it == SidebarDirection.LEFT) "Izquierda" else "Derecha" }) { setNav(dir = it) }
             }
+            NavigationStyle.FLOATING -> ChoiceRow("Píldora flotante", FloatingPosition.entries.toList(), ms.floatingPosition,
+                { if (it == FloatingPosition.TOP) "Arriba" else "Abajo" }) { setNav(fpos = it) }
         }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Arquitecturas (ABI)", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    ToggleRow("arm64-v8a (64-bit)", "Dispositivos modernos", config.uiConfig.abiFilters.contains("arm64-v8a")) { selected ->
-                        val filters = config.uiConfig.abiFilters.toMutableList()
-                        if (selected) filters.add("arm64-v8a") else filters.remove("arm64-v8a")
-                        onChange(config.copy(uiConfig = config.uiConfig.copy(abiFilters = filters)))
-                    }
-                    ToggleRow("armeabi-v7a (32-bit)", "Compatibilidad antigua", config.uiConfig.abiFilters.contains("armeabi-v7a")) { selected ->
-                        val filters = config.uiConfig.abiFilters.toMutableList()
-                        if (selected) filters.add("armeabi-v7a") else filters.remove("armeabi-v7a")
-                        onChange(config.copy(uiConfig = config.uiConfig.copy(abiFilters = filters)))
-                    }
-                    ToggleRow("x86", "Emuladores Intel", config.uiConfig.abiFilters.contains("x86")) { selected ->
-                        val filters = config.uiConfig.abiFilters.toMutableList()
-                        if (selected) filters.add("x86") else filters.remove("x86")
-                        onChange(config.copy(uiConfig = config.uiConfig.copy(abiFilters = filters)))
-                    }
-                    ToggleRow("x86_64", "Emuladores Intel 64-bit", config.uiConfig.abiFilters.contains("x86_64")) { selected ->
-                        val filters = config.uiConfig.abiFilters.toMutableList()
-                        if (selected) filters.add("x86_64") else filters.remove("x86_64")
-                        onChange(config.copy(uiConfig = config.uiConfig.copy(abiFilters = filters)))
-                    }
-                    
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                    Text("Más arquitecturas = APK más grande. Solo arm64-v8a + armeabi-v7a cubre 99%+ dispositivos.", style = androidx.compose.material3.Typography.bodySmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+
+    SectionCard("Sitios (${ms.sites.size})") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = newUrl, onValueChange = { newUrl = it }, singleLine = true,
+                label = { Text("https://…") }, modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = {
+                if (vm.addSite(newUrl)) { newUrl = ""; message = "" } else message = "Solo se aceptan URLs que empiecen por https://"
+            }) { Text("Añadir") }
+        }
+        Spacer(Modifier.padding(4.dp))
+        OutlinedButton(onClick = { picker.launch("*/*") }, modifier = Modifier.fillMaxWidth()) {
+            Text("Importar lista .md")
+        }
+        Text(
+            "El .md solo acepta líneas con una URL https:// directa (con o sin viñeta). Se rechaza http:// y texto mezclado.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall)
+        ms.sites.forEach { site ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(site.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(site.url, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                IconButton(onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    vm.removeSite(site.id)
+                }) { Icon(Icons.Filled.Close, contentDescription = "Quitar") }
             }
         }
     }
+
+    SectionCard("Gestor de sitios activos") {
+        SwitchRow("Permitir añadir sitios desde la app", ms.allowAddSitesAtRuntime) { vm.updateConfig(c.copy(multiSiteConfig = ms.copy(allowAddSitesAtRuntime = it))) }
+        SwitchRow("Permitir quitar sitios", ms.allowRemoveSites) { vm.updateConfig(c.copy(multiSiteConfig = ms.copy(allowRemoveSites = it))) }
+        SwitchRow("Pausar sitios inactivos", ms.pauseInactiveSites, "Ahorra batería y RAM") { vm.updateConfig(c.copy(multiSiteConfig = ms.copy(pauseInactiveSites = it))) }
+        SwitchRow("Aislar procesos", ms.isolateProcesses, "Si un sitio colapsa no tumba la app") { vm.updateConfig(c.copy(multiSiteConfig = ms.copy(isolateProcesses = it))) }
+        IntRow("Máximo de sitios activos a la vez", ms.maxConcurrentSites) { vm.updateConfig(c.copy(multiSiteConfig = ms.copy(maxConcurrentSites = it))) }
+    }
 }
 
-// ============================================================
-// TAB: FIRMADO
-// ============================================================
 @Composable
-fun SigningTab(config: AppConfig, onChange: (AppConfig) -> Unit) {
-    val sign = config.signingConfig
-    
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Firmado de Release", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    
-                    ToggleRow("Habilitar Firmado", "Firmar APK release automáticamente", sign.enabled) { onChange(config.copy(signingConfig = sign.copy(enabled = it))) }
-                    
-                    if (sign.enabled) {
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                        FilledTextField(value = sign.storeFile, onValueChange = { onChange(config.copy(signingConfig = sign.copy(storeFile = it))) }, label = { Text("Keystore Path") }, modifier = Modifier.fillMaxWidth())
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                        FilledTextField(value = sign.storePassword, onValueChange = { onChange(config.copy(signingConfig = sign.copy(storePassword = it))) }, label = { Text("Store Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                        FilledTextField(value = sign.keyAlias, onValueChange = { onChange(config.copy(signingConfig = sign.copy(keyAlias = it))) }, label = { Text("Key Alias") }, modifier = Modifier.fillMaxWidth())
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-                        FilledTextField(value = sign.keyPassword, onValueChange = { onChange(config.copy(signingConfig = sign.copy(keyPassword = it))) }, label = { Text("Key Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    }
-                }
-            }
-        }
-        
-        items(1) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Información", style = androidx.compose.material3.Typography.titleLarge)
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-                    Text("""
-                        • El firmado es obligatorio para publicar en Play Store
-                        • Guarda tu keystore en lugar seguro
-                        • Para debug se usa debug.keystore automático
-                        • Las contraseñas NO se guardan en el repo
-                        • Usa variables de entorno en CI/CD
-                    """.trimIndent(), style = androidx.compose.material3.Typography.bodyMedium)
-                }
-            }
+private fun PermissionsTab(c: AppConfig, onChange: (AppConfig) -> Unit) {
+    val p = c.permissions
+    fun set(n: com.rhoaias.studio.domain.model.PermissionConfig) = onChange(c.copy(permissions = n))
+    SectionCard("Almacenamiento") {
+        SwitchRow("Leer almacenamiento", p.storageRead) { set(p.copy(storageRead = it)) }
+        SwitchRow("Escribir almacenamiento", p.storageWrite) { set(p.copy(storageWrite = it)) }
+    }
+    SectionCard("Hardware") {
+        SwitchRow("Cámara", p.camera) { set(p.copy(camera = it)) }
+        SwitchRow("Micrófono", p.microphone) { set(p.copy(microphone = it)) }
+        SwitchRow("Ubicación", p.location) { set(p.copy(location = it)) }
+        SwitchRow("Vibración", p.vibrate) { set(p.copy(vibrate = it)) }
+    }
+    SectionCard("Conectividad") {
+        SwitchRow("Bluetooth: conectar", p.bluetoothConnect) { set(p.copy(bluetoothConnect = it)) }
+        SwitchRow("Bluetooth: buscar", p.bluetoothScan) { set(p.copy(bluetoothScan = it)) }
+        SwitchRow("Estado Wi-Fi", p.wifiState) { set(p.copy(wifiState = it)) }
+    }
+    SectionCard("Sistema") {
+        SwitchRow("Mantener pantalla encendida", p.wakeLock) { set(p.copy(wakeLock = it)) }
+        SwitchRow("Superposición (ventana flotante)", p.systemAlertWindow) { set(p.copy(systemAlertWindow = it)) }
+        SwitchRow("Notificaciones", p.notifications) { set(p.copy(notifications = it)) }
+        SwitchRow("Instalar paquetes", p.installPackages) { set(p.copy(installPackages = it)) }
+    }
+}
+
+@Composable
+private fun WebViewTab(c: AppConfig, onChange: (AppConfig) -> Unit) {
+    val w = c.webViewSettings
+    fun set(n: com.rhoaias.studio.domain.model.WebViewSettingsConfig) = onChange(c.copy(webViewSettings = n))
+    SectionCard("Identidad del navegador") {
+        TextRow("User-Agent personalizado", w.customUserAgent, supporting = "Vacío = el del sistema") { set(w.copy(customUserAgent = it)) }
+        SwitchRow("Forzar versión de escritorio", w.forceDesktopMode) { set(w.copy(forceDesktopMode = it)) }
+        SwitchRow("Bloquear enlaces externos (target=_blank)", w.blockExternalLinks) { set(w.copy(blockExternalLinks = it)) }
+    }
+    SectionCard("Motor") {
+        SwitchRow("JavaScript", w.javaScriptEnabled) { set(w.copy(javaScriptEnabled = it)) }
+        SwitchRow("Interfaz JavaScript nativa", w.enableJavaScriptInterface) { set(w.copy(enableJavaScriptInterface = it)) }
+        SwitchRow("Bloquear diálogos JS", w.blockJsDialogs) { set(w.copy(blockJsDialogs = it)) }
+        SwitchRow("Contenido mixto", w.allowMixedContent) { set(w.copy(allowMixedContent = it)) }
+        SwitchRow("Safe Browsing", w.safeBrowsingEnabled) { set(w.copy(safeBrowsingEnabled = it)) }
+        SwitchRow("Ignorar errores SSL", w.ignoreSslErrors, "No recomendado") { set(w.copy(ignoreSslErrors = it)) }
+        SwitchRow("Recuperarse si el WebView colapsa", w.autoRecoverCrash) { set(w.copy(autoRecoverCrash = it)) }
+        SwitchRow("Mostrar páginas de error", w.showErrorPages) { set(w.copy(showErrorPages = it)) }
+    }
+    SectionCard("Almacenamiento web") {
+        SwitchRow("DOM Storage (local/sessionStorage)", w.domStorageEnabled) { set(w.copy(domStorageEnabled = it)) }
+        SwitchRow("IndexedDB", w.enableIndexedDB) { set(w.copy(enableIndexedDB = it)) }
+        SwitchRow("Web SQL", w.enableWebSQL) { set(w.copy(enableWebSQL = it)) }
+        SwitchRow("Base de datos", w.databaseEnabled) { set(w.copy(databaseEnabled = it)) }
+        SwitchRow("Usar caché", w.useCache) { set(w.copy(useCache = it)) }
+    }
+    SectionCard("Cookies y sesión") {
+        SwitchRow("Cookies de terceros", w.allowThirdPartyCookies, "Necesario para Cloudflare y algunos logins") { set(w.copy(allowThirdPartyCookies = it)) }
+        SwitchRow("Guardar cookies en disco", w.persistCookies, "Mantiene la sesión iniciada") { set(w.copy(persistCookies = it)) }
+        SwitchRow("Sesión nueva al abrir", w.clearCookiesOnNewSession, "Borra cookies al iniciar") { set(w.copy(clearCookiesOnNewSession = it)) }
+        SwitchRow("Guardar formularios", w.saveFormData) { set(w.copy(saveFormData = it)) }
+    }
+    SectionCard("Vista") {
+        SwitchRow("Zoom", w.supportZoom) { set(w.copy(supportZoom = it)) }
+        SwitchRow("Controles de zoom", w.builtInZoomControls) { set(w.copy(builtInZoomControls = it)) }
+        IntRow("Tamaño de texto (%)", w.textZoomPercent) { set(w.copy(textZoomPercent = it)) }
+        SwitchRow("Modo oscuro forzado", w.forceDarkMode) { set(w.copy(forceDarkMode = it)) }
+        SwitchRow("Oscurecer sitios no adaptados", w.autoDarkModeAlgorithm) { set(w.copy(autoDarkModeAlgorithm = it)) }
+        SwitchRow("Cargar imágenes", w.loadsImagesAutomatically) { set(w.copy(loadsImagesAutomatically = it)) }
+    }
+    SectionCard("Sensores y medios") {
+        SwitchRow("Geolocalización", w.allowGeolocation) { set(w.copy(allowGeolocation = it)) }
+        SwitchRow("Medios protegidos (DRM)", w.allowProtectedMedia) { set(w.copy(allowProtectedMedia = it)) }
+        SwitchRow("Medios requieren toque", w.mediaPlaybackRequiresUserGesture) { set(w.copy(mediaPlaybackRequiresUserGesture = it)) }
+    }
+}
+
+@Composable
+private fun SecurityTab(c: AppConfig, onChange: (AppConfig) -> Unit) {
+    val s = c.securityConfig
+    fun set(n: com.rhoaias.studio.domain.model.SecurityConfig) = onChange(c.copy(securityConfig = n))
+    SectionCard("Ad-Blocker") {
+        SwitchRow("Activar bloqueador", s.enableAdBlocker) { set(s.copy(enableAdBlocker = it)) }
+        SwitchRow("Banners", s.blockBanners) { set(s.copy(blockBanners = it)) }
+        SwitchRow("Pop-ups", s.blockPopups) { set(s.copy(blockPopups = it)) }
+        SwitchRow("Pop-unders", s.blockPopunders) { set(s.copy(blockPopunders = it)) }
+        SwitchRow("Anuncios nativos", s.blockNativeAds) { set(s.copy(blockNativeAds = it)) }
+        SwitchRow("Anuncios de video", s.blockVideoAds) { set(s.copy(blockVideoAds = it)) }
+    }
+    SectionCard("Anti-rastreo") {
+        SwitchRow("Protección de privacidad", s.enablePrivacyGuard) { set(s.copy(enablePrivacyGuard = it)) }
+        SwitchRow("Cookies de rastreo", s.blockTrackingCookies) { set(s.copy(blockTrackingCookies = it)) }
+        SwitchRow("Píxeles de seguimiento", s.blockTrackingPixels) { set(s.copy(blockTrackingPixels = it)) }
+        SwitchRow("Fingerprinting", s.blockFingerprinting) { set(s.copy(blockFingerprinting = it)) }
+        SwitchRow("Analítica y mapas de calor", s.blockAnalyticsScripts) { set(s.copy(blockAnalyticsScripts = it)) }
+        SwitchRow("Widgets sociales", s.blockSocialWidgets) { set(s.copy(blockSocialWidgets = it)) }
+        SwitchRow("Parámetros de URL (UTM, fbclid)", s.blockUrlTrackers) { set(s.copy(blockUrlTrackers = it)) }
+        SwitchRow("Redirecciones de rastreo", s.blockRedirectTracking) { set(s.copy(blockRedirectTracking = it)) }
+    }
+    SectionCard("Almacenamiento") {
+        SwitchRow("Supercookies", s.blockSupercookies) { set(s.copy(blockSupercookies = it)) }
+        SwitchRow("Bloquear Local Storage", s.blockLocalStorage) { set(s.copy(blockLocalStorage = it)) }
+    }
+}
+
+@Composable
+private fun UiTab(c: AppConfig, onChange: (AppConfig) -> Unit) {
+    val u = c.uiConfig
+    val t = u.toolbar
+    fun set(n: com.rhoaias.studio.domain.model.UiConfig) = onChange(c.copy(uiConfig = n))
+    SectionCard("Barra de herramientas") {
+        SwitchRow("Mostrar barra", t.visible) { set(u.copy(toolbar = t.copy(visible = it))) }
+        SwitchRow("Título", t.showTitle) { set(u.copy(toolbar = t.copy(showTitle = it))) }
+        SwitchRow("URL", t.showUrl) { set(u.copy(toolbar = t.copy(showUrl = it))) }
+        SwitchRow("Atrás", t.showBackButton) { set(u.copy(toolbar = t.copy(showBackButton = it))) }
+        SwitchRow("Adelante", t.showForwardButton) { set(u.copy(toolbar = t.copy(showForwardButton = it))) }
+        SwitchRow("Recargar", t.showReloadButton) { set(u.copy(toolbar = t.copy(showReloadButton = it))) }
+        SwitchRow("Consola", t.showConsoleButton) { set(u.copy(toolbar = t.copy(showConsoleButton = it))) }
+        SwitchRow("Buscar", t.showSearchButton) { set(u.copy(toolbar = t.copy(showSearchButton = it))) }
+        TextRow("Color de fondo", t.backgroundColor) { set(u.copy(toolbar = t.copy(backgroundColor = it))) }
+        TextRow("Color de texto", t.textColor) { set(u.copy(toolbar = t.copy(textColor = it))) }
+    }
+    SectionCard("Interacción") {
+        SwitchRow("Pantalla completa", u.fullscreenEnabled) { set(u.copy(fullscreenEnabled = it)) }
+        ChoiceRow("Menú de pulsación larga", ContextMenuStyle.entries.toList(), u.contextMenuStyle, {
+            when (it) { ContextMenuStyle.FULL -> "Completo"; ContextMenuStyle.SIMPLE -> "Simple"; ContextMenuStyle.IOS_STYLE -> "Estilo iOS"; ContextMenuStyle.NONE -> "Ninguno" }
+        }) { set(u.copy(contextMenuStyle = it)) }
+        SwitchRow("Seleccionar texto", u.allowTextSelection) { set(u.copy(allowTextSelection = it)) }
+        SwitchRow("Copiar y pegar", u.allowCopyPaste) { set(u.copy(allowCopyPaste = it)) }
+        ChoiceRow("Teclado", listOf(SoftInputMode.ADJUST_RESIZE, SoftInputMode.ADJUST_PAN), u.softInputMode, {
+            if (it == SoftInputMode.ADJUST_RESIZE) "Redimensiona" else "Se superpone"
+        }) { set(u.copy(softInputMode = it)) }
+        SwitchRow("Recordar posición de scroll", u.saveScrollPosition) { set(u.copy(saveScrollPosition = it, restoreScrollPosition = it)) }
+        SwitchRow("Preservar historial al retroceder", u.preserveHistoryState) { set(u.copy(preserveHistoryState = it)) }
+    }
+    SectionCard("Material 3") {
+        SwitchRow("Color dinámico", u.useDynamicColor) { set(u.copy(useDynamicColor = it)) }
+        SwitchRow("Vibración háptica", u.enableHapticFeedback) { set(u.copy(enableHapticFeedback = it)) }
+        SwitchRow("Animaciones de carga", u.enableShimmerLoading) { set(u.copy(enableShimmerLoading = it)) }
+        SwitchRow("Transiciones suaves", u.enableSmoothTransitions) { set(u.copy(enableSmoothTransitions = it)) }
+        SwitchRow("Permitir tráfico http (sin cifrar)", u.usesCleartextTraffic) { set(u.copy(usesCleartextTraffic = it)) }
+    }
+}
+
+@Composable
+private fun MediaTab(c: AppConfig, onChange: (AppConfig) -> Unit) {
+    val m = c.mediaConfig
+    fun set(n: com.rhoaias.studio.domain.model.MediaConfig) = onChange(c.copy(mediaConfig = n))
+    SectionCard("Reproducción") {
+        SwitchRow("Autoplay", m.autoPlay) { set(m.copy(autoPlay = it)) }
+        SwitchRow("Reproducción en segundo plano", m.backgroundPlayback) { set(m.copy(backgroundPlayback = it)) }
+        SwitchRow("Controles en pantalla de bloqueo", m.lockScreenControls) { set(m.copy(lockScreenControls = it)) }
+        SwitchRow("Android Auto", m.androidAuto) { set(m.copy(androidAuto = it)) }
+    }
+}
+
+@Composable
+private fun SigningTab(c: AppConfig, onChange: (AppConfig) -> Unit) {
+    val s = c.signingConfig
+    fun set(n: com.rhoaias.studio.domain.model.SigningConfig) = onChange(c.copy(signingConfig = n))
+    SectionCard("Firma") {
+        Text(
+            "Sin keystore propio, el APK se firma con la clave de depuración de Termux: sirve para instalarlo, no para Play Store.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        SwitchRow("Usar keystore propio", s.enabled) { set(s.copy(enabled = it)) }
+        if (s.enabled) {
+            TextRow("Ruta del keystore (en Termux)", s.storeFile, supporting = "Ej.: ~/claves/mi.jks") { set(s.copy(storeFile = it)) }
+            TextRow("Contraseña del keystore", s.storePassword, secret = true) { set(s.copy(storePassword = it)) }
+            TextRow("Alias", s.keyAlias) { set(s.copy(keyAlias = it)) }
+            TextRow("Contraseña de la clave", s.keyPassword, secret = true) { set(s.copy(keyPassword = it)) }
         }
     }
 }

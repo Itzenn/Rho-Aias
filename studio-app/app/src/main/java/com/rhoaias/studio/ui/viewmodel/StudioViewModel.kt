@@ -1,102 +1,197 @@
 package com.rhoaias.studio.ui.viewmodel
 
 import android.app.Application
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.rhoaias.studio.domain.build.ApkBuilder
-import com.rhoaias.studio.domain.build.TemplateProcessor
+import com.rhoaias.studio.data.ConfigStore
 import com.rhoaias.studio.domain.model.AppConfig
+import com.rhoaias.studio.domain.model.SiteEntry
+import com.rhoaias.studio.domain.sites.MarkdownSites
+import com.rhoaias.studio.domain.termux.ConfigExporter
+import com.rhoaias.studio.domain.termux.LogServer
+import com.rhoaias.studio.domain.termux.TermuxBridge
+import com.rhoaias.studio.domain.termux.TermuxScripts
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class StudioViewModel(application: Application) : ViewModel() {
+/** Estado de la pestaña de compilación con Termux. */
+data class TermuxState(
+    val installed: Boolean = false,
+    val permissionGranted: Boolean = false,
+    val connected: Boolean = false,
+    val running: Boolean = false,
+    val currentTask: String = "",
+    val lastExitCode: Int? = null,
+    val lastApk: String = "",
+    val log: List<String> = emptyList(),
+    val error: String = "",
+)
 
-    private val _config = MutableLiveData<AppConfig>(AppConfig())
-    val config: LiveData<AppConfig> = _config
+class StudioViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val _isBuilding = MutableLiveData<Boolean>(false)
-    val isBuilding: LiveData<Boolean> = _isBuilding
+    private val store = ConfigStore(application)
 
-    private val _buildProgress = MutableLiveData<Int>(0)
-    val buildProgress: LiveData<Int> = _buildProgress
+    private val _config = MutableStateFlow(store.load())
+    val config: StateFlow<AppConfig> = _config.asStateFlow()
 
-    private val _buildStatus = MutableLiveData<String>("")
-    val buildStatus: LiveData<String> = _buildStatus
+    private val _termux = MutableStateFlow(TermuxState())
+    val termux: StateFlow<TermuxState> = _termux.asStateFlow()
 
-    private val templateProcessor = TemplateProcessor()
-    private val apkBuilder = ApkBuilder(application)
+    private var connectionProbe: Job? = null
 
-    fun updateConfig(newConfig: AppConfig) {
-        _config.value = newConfig.copy(updatedAt = System.currentTimeMillis())
+    private val logServer = LogServer(
+        scope = viewModelScope,
+        onLine = { line -> appendLog(line) },
+        onExit = { code -> onTaskFinished(code) },
+    )
+
+    init {
+        try { logServer.start() } catch (e: Exception) {
+            _termux.update { it.copy(error = "No se pudo abrir el canal de registro: ${e.message}") }
+        }
+        refreshTermux()
     }
 
-    fun buildApk() {
-        val currentConfig = _config.value ?: return
-        _isBuilding.value = true
-        _buildProgress.value = 0
-        _buildStatus.value = "Iniciando..."
+    // ---------------- Configuración ----------------
 
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                // 1. Procesar template
-                _buildStatus.postValue("Procesando template...")
-                _buildProgress.postValue(5)
-                
-                val templateDir = File(application.filesDir, "webview-template")
-                val outputDir = File(application.filesDir, "build_output/${currentConfig.packageName}")
-                
-                // Copiar template embebido si no existe
-                if (!templateDir.exists()) {
-                    copyTemplateFromAssets(templateDir)
-                }
-                
-                val processResult = templateProcessor.processTemplate(
-                    config = currentConfig,
-                    templateDir = templateDir,
-                    outputDir = outputDir,
-                    assetsZip = null // TODO: obtener ZIP seleccionado
-                ).await()
+    fun updateConfig(newConfig: AppConfig) {
+        val c = newConfig.copy(updatedAt = System.currentTimeMillis())
+        _config.value = c
+        viewModelScope.launch(Dispatchers.IO) { store.save(c) }
+    }
 
-                if (!processResult.success) {
-                    throw Exception(processResult.error ?: "Error procesando template")
-                }
+    fun addSite(url: String): Boolean {
+        val clean = url.trim()
+        if (!MarkdownSites.isValidHttps(clean)) return false
+        val c = _config.value
+        if (c.multiSiteConfig.sites.any { it.url == clean }) return true
+        val sites = c.multiSiteConfig.sites + SiteEntry(name = MarkdownSites.nameFor(clean), url = clean)
+        updateConfig(c.copy(multiSiteConfig = c.multiSiteConfig.copy(sites = sites)))
+        return true
+    }
 
-                // 2. Compilar APK
-                _buildStatus.postValue("Compilando APK...")
-                _buildProgress.postValue(20)
+    fun removeSite(id: String) {
+        val c = _config.value
+        updateConfig(c.copy(multiSiteConfig = c.multiSiteConfig.copy(sites = c.multiSiteConfig.sites.filterNot { it.id == id })))
+    }
 
-                val buildResult = apkBuilder.buildApk(
-                    projectDir = processResult.outputDir!!,
-                    config = currentConfig,
-                    onProgress = { status, progress ->
-                        _buildStatus.postValue(status)
-                        _buildProgress.postValue(progress)
-                    }
-                ).await()
+    fun importMarkdown(text: String): MarkdownSites.Result {
+        val result = MarkdownSites.parse(text)
+        val c = _config.value
+        val existing = c.multiSiteConfig.sites
+        val merged = existing + result.accepted.filter { n -> existing.none { it.url == n.url } }
+        updateConfig(c.copy(multiSiteConfig = c.multiSiteConfig.copy(sites = merged)))
+        return result
+    }
 
-                if (buildResult.success) {
-                    _buildStatus.postValue("¡APK generado en: ${buildResult.apkPath}")
-                    _buildProgress.postValue(100)
-                } else {
-                    throw Exception(buildResult.error ?: "Error en compilación")
-                }
-            } catch (e: Exception) {
-                _buildStatus.postValue("Error: ${e.message}")
-                _buildProgress.postValue(0)
-            } finally {
-                _isBuilding.postValue(false)
+    // ---------------- Termux ----------------
+
+    fun refreshTermux() {
+        val app = getApplication<Application>()
+        _termux.update {
+            it.copy(
+                installed = TermuxBridge.isInstalled(app),
+                permissionGranted = TermuxBridge.hasPermission(app),
+            )
+        }
+    }
+
+    private fun appendLog(line: String) {
+        _termux.update { s ->
+            val clean = line.replace(Regex("\u001B\\[[;\\d]*[A-Za-z]"), "").replace("\r", "")
+            if (clean.startsWith("APK_LISTO=")) {
+                s.copy(lastApk = clean.removePrefix("APK_LISTO="), connected = true)
+            } else {
+                s.copy(log = (s.log + clean).takeLast(3000), connected = true)
             }
         }
     }
 
-    fun importAssets() {
-        // TODO: Implementar selector de archivos ZIP
+    private fun onTaskFinished(code: Int) {
+        connectionProbe?.cancel()
+        _termux.update {
+            it.copy(
+                running = false,
+                lastExitCode = code,
+                connected = true,
+                log = (it.log + if (code == 0) "✔ ${it.currentTask}: terminado" else "✘ ${it.currentTask}: falló (código $code)").takeLast(3000),
+            )
+        }
     }
 
-    private fun copyTemplateFromAssets(destDir: File) {
-        // Copiar template embebido en assets al almacenamiento interno
-        // Esto se hace una sola vez al primer uso
+    private fun run(label: String, script: String) {
+        refreshTermux()
+        val s = _termux.value
+        if (!s.installed) { _termux.update { it.copy(error = "Termux no está instalado.") }; return }
+        if (!s.permissionGranted) { _termux.update { it.copy(error = "Falta el permiso para ejecutar comandos en Termux.") }; return }
+        if (s.running) { _termux.update { it.copy(error = "Ya hay una tarea en curso. Detenla o espera a que termine.") }; return }
+        val port = logServer.port
+        if (port == 0) { _termux.update { it.copy(error = "Canal de registro no disponible.") }; return }
+        _termux.update {
+            it.copy(running = true, currentTask = label, lastExitCode = null, error = "", log = (it.log + "\$ $label").takeLast(3000))
+        }
+        try {
+            TermuxBridge.runScript(getApplication(), TermuxScripts.wrap(script, port), "Rho-Aias: $label")
+        } catch (e: Exception) {
+            _termux.update { it.copy(running = false, error = "Termux rechazó el comando: ${e.message}") }
+            return
+        }
+        // Si en 15 s no llega nada, lo más probable es que falte allow-external-apps
+        connectionProbe?.cancel()
+        connectionProbe = viewModelScope.launch {
+            delay(15_000)
+            val now = _termux.value
+            if (now.running && now.log.lastOrNull() == "\$ $label") {
+                _termux.update {
+                    it.copy(
+                        running = false,
+                        connected = false,
+                        error = "Termux no respondió. Revisa el paso 2 (permitir apps externas) y que Termux se haya abierto al menos una vez.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun testConnection() = run("Comprobar entorno", TermuxScripts.check)
+    fun installPackages() = run("Instalar paquetes", TermuxScripts.installPackages)
+    fun installSdk() = run("Instalar Android SDK", TermuxScripts.installSdk)
+    fun cloneProject(repo: String) = run("Descargar proyecto", TermuxScripts.cloneProject(repo.ifBlank { TermuxScripts.DEFAULT_REPO }))
+
+    fun buildApk(release: Boolean) {
+        val c = _config.value
+        run(
+            if (release) "Compilar APK (release)" else "Compilar APK (debug)",
+            TermuxScripts.build(c, ConfigExporter.toTemplateJson(c), ConfigExporter.permissionsXml(c), release),
+        )
+    }
+
+    fun installLastApk() {
+        val apk = _termux.value.lastApk
+        if (apk.isNotBlank()) run("Instalar APK", TermuxScripts.install(apk))
+    }
+
+    fun runCustom(command: String) {
+        if (command.isNotBlank()) run(command.take(60), command)
+    }
+
+    fun cancel() {
+        logServer.cancelCurrent()
+        connectionProbe?.cancel()
+        _termux.update { it.copy(running = false, log = (it.log + "■ Detenido por el usuario").takeLast(3000)) }
+    }
+
+    fun clearLog() = _termux.update { it.copy(log = emptyList(), error = "") }
+    fun dismissError() = _termux.update { it.copy(error = "") }
+
+    override fun onCleared() {
+        logServer.stop()
+        super.onCleared()
     }
 }
