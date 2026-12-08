@@ -108,6 +108,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Solo en builds debug: forzar un crash para probar la pantalla de error
+        val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (debuggable && intent?.getBooleanExtra("rhoaias_test_crash", false) == true) {
+            throw IllegalStateException("Crash de prueba del capturador de errores")
+        }
         setContentView(R.layout.activity_main)
 
         // Cargar configuración
