@@ -1,20 +1,13 @@
 package com.rhoaias.studio.domain.model
 
-import androidx.room.Entity
-import androidx.room.PrimaryKey
-import androidx.room.TypeConverters
 import kotlinx.serialization.Serializable
-import java.io.Serializable
 
 /**
  * Configuración completa de la app a generar.
  * Es el modelo de datos central del Studio.
  */
 @Serializable
-@Entity(tableName = "app_configs")
-@TypeConverters(Converters::class)
 data class AppConfig(
-    @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     
     // Identidad
@@ -61,7 +54,7 @@ data class AppConfig(
     // Metadatos
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
-) : Serializable
+)
 
 // ============================================================
 // SUB-MODELOS
@@ -325,150 +318,3 @@ data class DeepLinkConfig(
     val pathPrefix: String = "",
     val autoVerify: Boolean = false,
 )
-
-/**
- * Conversores para Room (enums y listas complejas)
- */
-object Converters {
-    @androidx.room.TypeConverter
-    fun fromBuildMode(value: String): BuildMode = BuildMode.valueOf(value)
-    
-    @androidx.room.TypeConverter
-    fun toBuildMode(value: BuildMode): String = value.name
-    
-    @androidx.room.TypeConverter
-    fun fromOnlineSubMode(value: String): OnlineSubMode = OnlineSubMode.valueOf(value)
-    
-    @androidx.room.TypeConverter
-    fun toOnlineSubMode(value: OnlineSubMode): String = value.name
-    
-    @androidx.room.TypeConverter
-    fun fromNavigationStyle(value: String): NavigationStyle = NavigationStyle.valueOf(value)
-    
-    @androidx.room.TypeConverter
-    fun toNavigationStyle(value: NavigationStyle): String = value.name
-    
-    @androidx.room.TypeConverter
-    fun fromNavigationPosition(value: String): NavigationPosition = NavigationPosition.valueOf(value)
-    
-    @androidx.room.TypeConverter
-    fun toNavigationPosition(value: NavigationPosition): String = value.name
-    
-    @androidx.room.TypeConverter
-    fun fromSidebarDirection(value: String): SidebarDirection = SidebarDirection.valueOf(value)
-    
-    @androidx.room.TypeConverter
-    fun toSidebarDirection(value: SidebarDirection): String = value.name
-    
-    @androidx.room.TypeConverter
-    fun fromFloatingPosition(value: String): FloatingPosition = FloatingPosition.valueOf(value)
-    
-    @androidx.room.TypeConverter
-    fun toFloatingPosition(value: FloatingPosition): String = value.name
-    
-    @androidx.room.TypeConverter
-    fun fromContextMenuStyle(value: String): ContextMenuStyle = ContextMenuStyle.valueOf(value)
-    
-    @androidx.room.TypeConverter
-    fun toContextMenuStyle(value: ContextMenuStyle): String = value.name
-    
-    @androidx.room.TypeConverter
-    fun fromSoftInputMode(value: String): SoftInputMode = SoftInputMode.valueOf(value)
-    
-    @androidx.room.TypeConverter
-    fun toSoftInputMode(value: SoftInputMode): String = value.name
-    
-    @androidx.room.TypeConverter
-    fun fromLaunchMode(value: String): LaunchMode = LaunchMode.valueOf(value)
-    
-    @androidx.room.TypeConverter
-    fun toLaunchMode(value: LaunchMode): String = value.name
-    
-    @androidx.room.TypeConverter
-    fun fromPermissionConfig(value: String): PermissionConfig {
-        return kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(value)
-    }
-    
-    @androidx.room.TypeConverter
-    fun toPermissionConfig(value: PermissionConfig): String = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.encodeToString(value)
-    
-    @androidx.room.TypeConverter
-    fun fromWebViewSettingsConfig(value: String): WebViewSettingsConfig {
-        return kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(value)
-    }
-    
-    @androidx.room.TypeConverter
-    fun toWebViewSettingsConfig(value: WebViewSettingsConfig): String = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.encodeToString(value)
-    
-    @androidx.room.TypeConverter
-    fun fromSecurityConfig(value: String): SecurityConfig {
-        return kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(value)
-    }
-    
-    @androidx.room.TypeConverter
-    fun toSecurityConfig(value: SecurityConfig): String = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.encodeToString(value)
-    
-    @androidx.room.TypeConverter
-    fun fromUiConfig(value: String): UiConfig {
-        return kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(value)
-    }
-    
-    @androidx.room.TypeConverter
-    fun toUiConfig(value: UiConfig): String = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.encodeToString(value)
-    
-    @androidx.room.TypeConverter
-    fun fromToolbarConfig(value: String): ToolbarConfig {
-        return kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(value)
-    }
-    
-    @androidx.room.TypeConverter
-    fun toToolbarConfig(value: ToolbarConfig): String = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.encodeToString(value)
-    
-    @androidx.room.TypeConverter
-    fun fromMultiSiteConfig(value: String): MultiSiteConfig {
-        return kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(value)
-    }
-    
-    @androidx.room.TypeConverter
-    fun toMultiSiteConfig(value: MultiSiteConfig): String = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.encodeToString(value)
-    
-    @androidx.room.TypeConverter
-    fun fromMultiSiteNavigationConfig(value: String): MultiSiteNavigationConfig {
-        return kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(value)
-    }
-    
-    @androidx.room.TypeConverter
-    fun toMultiSiteNavigationConfig(value: MultiSiteNavigationConfig): String = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.encodeToString(value)
-    
-    @androidx.room.TypeConverter
-    fun fromMediaConfig(value: String): MediaConfig {
-        return kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(value)
-    }
-    
-    @androidx.room.TypeConverter
-    fun toMediaConfig(value: MediaConfig): String = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.encodeToString(value)
-    
-    @androidx.room.TypeConverter
-    fun fromSigningConfig(value: String): SigningConfig {
-        return kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(value)
-    }
-    
-    @androidx.room.TypeConverter
-    fun toSigningConfig(value: SigningConfig): String = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.encodeToString(value)
-    
-    @androidx.room.TypeConverter
-    fun fromDeepLinkConfigList(value: String): List<DeepLinkConfig> {
-        return kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(value)
-    }
-    
-    @androidx.room.TypeConverter
-    fun toDeepLinkConfigList(value: List<DeepLinkConfig>): String = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.encodeToString(value)
-    
-    @androidx.room.TypeConverter
-    fun fromStringList(value: String): List<String> {
-        return kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(value)
-    }
-    
-    @androidx.room.TypeConverter
-    fun toStringList(value: List<String>): String = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.encodeToString(value)
-}
