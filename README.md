@@ -277,6 +277,7 @@ Sí, habilitado por defecto. Configurable en pestaña Seguridad.
 **¿Soporta notificaciones push (FCM)?**
 
 El template incluye `POST_NOTIFICATIONS` permission. Para FCM añade `FirebaseMessagingService` al template.
+
 ---
 
 
