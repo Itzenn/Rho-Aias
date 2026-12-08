@@ -52,8 +52,7 @@ android {
 
     buildFeatures {
         compose = true
-        viewBinding = true
-        dataBinding = true
+        buildConfig = true
     }
 
     composeOptions {
@@ -66,6 +65,7 @@ dependencies {
     // Core Android
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.0")
@@ -97,10 +97,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0")
 
     // File I/O
-    implementation("org.apache.commons:commons-io:1.3.2")
+    implementation("commons-io:commons-io:2.16.1")
 
-    // Zip handling
-    implementation("com.github.tony19:named-regexp:0.2.3")
 
     // Testing
     testImplementation("junit:junit:4.13.2")
