@@ -30,6 +30,8 @@ android {
 
     buildTypes {
         release {
+            // Firmado con la clave de depuración para poder instalarlo directamente
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
