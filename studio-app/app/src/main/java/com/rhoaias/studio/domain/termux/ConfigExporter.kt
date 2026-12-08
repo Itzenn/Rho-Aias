@@ -24,6 +24,7 @@ object ConfigExporter {
         root.forEach { (k, v) -> merged[k] = v }
         // Nunca meter datos de firma (contraseñas) dentro del APK
         merged.remove("signingConfig")
+        listOf("builds", "notes", "emoji", "color", "pinned").forEach { merged.remove(it) }
         merged["appName"] = JsonPrimitive(config.name)
         merged["applicationId"] = JsonPrimitive(config.packageName)
         return json.encodeToString(JsonObject.serializer(), JsonObject(merged))

@@ -155,6 +155,26 @@ echo "APK_LISTO=${'$'}OUT/$fileName-${config.versionName}-$variant.apk"
 """.trimIndent()
     }
 
+    /** Genera un keystore propio en ~/rho-aias-claves (si ya existe, lo conserva). */
+    fun createKeystore(pkg: String, pass: String, alias: String, dname: String): String {
+        val safePkg = pkg.filter { it.isLetterOrDigit() || it == '.' || it == '_' }
+        val safeDn = dname.filter { it.isLetterOrDigit() || it == ' ' || it == '=' }
+        return """
+set -e
+mkdir -p "${'$'}HOME/rho-aias-claves"
+K="${'$'}HOME/rho-aias-claves/$safePkg.jks"
+if [ -f "${'$'}K" ]; then
+  echo "Ya existe una clave para $safePkg. Se conserva (cambiarla impediría actualizar la app)."
+  echo "Si el Estudio perdió la contraseña, borra ${'$'}K y vuelve a crearla."
+  exit 0
+fi
+keytool -genkeypair -keystore "${'$'}K" -alias '$alias' -keyalg RSA -keysize 2048 -validity 10000 \
+  -storepass '$pass' -keypass '$pass' -dname '$safeDn' -noprompt
+echo "Clave creada: ${'$'}K ✔"
+echo "Guárdala con copia de seguridad: sin ella no podrás actualizar esta app."
+""".trimIndent()
+    }
+
     fun install(apkPath: String) = """
 termux-open --view "${apkPath.replace("\"", "")}" && echo "Abriendo instalador..."
 """.trimIndent()

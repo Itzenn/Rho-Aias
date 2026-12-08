@@ -54,6 +54,24 @@ data class AppConfig(
     // Metadatos
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
+
+    // Inicio del Estudio (no se exportan al APK)
+    val color: Long = 0xFF6750A4,
+    val emoji: String = "",
+    val notes: String = "",
+    val pinned: Boolean = false,
+    val builds: List<BuildRecord> = emptyList(),
+)
+
+/** Una compilación hecha desde el Estudio. */
+@Serializable
+data class BuildRecord(
+    val at: Long = System.currentTimeMillis(),
+    val versionCode: Int = 1,
+    val versionName: String = "1.0.0",
+    val release: Boolean = true,
+    val success: Boolean = false,
+    val apkPath: String = "",
 )
 
 // ============================================================

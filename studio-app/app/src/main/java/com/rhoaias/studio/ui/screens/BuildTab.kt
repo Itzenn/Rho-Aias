@@ -103,6 +103,8 @@ fun BuildTab(vm: StudioViewModel, config: AppConfig) {
             ) {
                 SummaryCard(config)
 
+                PublishCard(vm, config, ready = state.installed && state.permissionGranted, running = state.running)
+
                 StepCard(1, "Termux instalado", state.installed,
                     "Instálalo desde F-Droid o GitHub. La versión de Play Store está desactualizada y no sirve.") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -327,6 +329,53 @@ private fun TerminalPanel(
         }
         if (lines.isEmpty() && error.isBlank()) {
             Text("La salida de Termux aparecerá aquí.", color = Color(0xFF9E9E9E), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+        }
+    }
+}
+
+
+/** Actualizar una app ya creada: sube la versión, compila release y guarda el historial. */
+@Composable
+private fun PublishCard(vm: StudioViewModel, config: AppConfig, ready: Boolean, running: Boolean) {
+    val status = statusOf(config)
+    val sig = config.signingConfig
+    SectionCard("Publicar actualización") {
+        Text(
+            when (status) {
+                ProjectStatus.NEW -> "Esta app todavía no se ha compilado. Completa los pasos de abajo y compila la primera versión."
+                ProjectStatus.PENDING -> "Hay cambios guardados que aún no están en el APK."
+                ProjectStatus.OK -> "El último APK ya tiene todos los cambios."
+                ProjectStatus.FAILED -> "La última compilación falló. Revisa la terminal y vuelve a intentarlo."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            if (sig.enabled) "Firma: clave propia (${sig.storeFile})" else "Firma: clave de depuración de Termux. Sirve para actualizar en este teléfono; crea una clave propia en Firmado para no depender de ella.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        val parts = config.versionName.split(".")
+        val nextName = parts.lastOrNull()?.toIntOrNull()?.let { (parts.dropLast(1) + (it + 1).toString()).joinToString(".") } ?: "${config.versionName}.1"
+        Button(onClick = { vm.publishUpdate() }, enabled = ready && !running) {
+            Text("Publicar v$nextName (${config.versionCode + 1})")
+        }
+        if (config.builds.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text("Historial", style = MaterialTheme.typography.labelLarge)
+            config.builds.takeLast(6).reversed().forEach { b ->
+                Text(
+                    (if (b.success) "✔ " else "✘ ") + "v${b.versionName} (${b.versionCode}) · " +
+                        (if (b.release) "release" else "debug") + " · " + formatDate(b.at),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (b.success) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
+                )
+            }
+            config.builds.lastOrNull { it.success && it.apkPath.isNotBlank() }?.let { last ->
+                TextButton(onClick = { vm.installApk(last.apkPath) }, enabled = ready && !running) {
+                    Text("Instalar última versión compilada")
+                }
+            }
         }
     }
 }

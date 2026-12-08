@@ -13,6 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -61,8 +63,35 @@ fun StudioScreen(vm: StudioViewModel) {
     val config by vm.config.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
+    var preview by remember { mutableStateOf(false) }
+
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Rho-Aias Studio", fontWeight = FontWeight.Bold) }) },
+        topBar = {
+            TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = { vm.closeProject() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Inicio") }
+                },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AppAvatar(config, size = 32)
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(config.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                "v${config.versionName} (${config.versionCode}) · ${statusOf(config).label} · guardado automático",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { preview = true }) { Icon(Icons.Default.PlayArrow, "Vista previa") }
+                    ThemeToggleButton(vm)
+                },
+            )
+        },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
@@ -83,17 +112,33 @@ fun StudioScreen(vm: StudioViewModel) {
                         4 -> SecurityTab(config, onChange)
                         5 -> UiTab(config, onChange)
                         6 -> MediaTab(config, onChange)
-                        7 -> SigningTab(config, onChange)
+                        7 -> SigningTab(vm, config, onChange)
                     }
                     Spacer(Modifier.padding(24.dp))
                 }
             }
         }
     }
+    if (preview) PreviewDialog(config) { preview = false }
 }
 
 @Composable
 private fun GeneralTab(c: AppConfig, onChange: (AppConfig) -> Unit) {
+    SectionCard("En el inicio") {
+        Text("Color", style = MaterialTheme.typography.labelMedium)
+        Row(Modifier.padding(vertical = 6.dp)) {
+            APP_COLORS.forEach { col ->
+                OutlinedButton(
+                    onClick = { onChange(c.copy(color = col)) },
+                    modifier = Modifier.padding(end = 4.dp).width(36.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = androidx.compose.ui.graphics.Color(col)),
+                ) { if (col == c.color) Text("✓", color = androidx.compose.ui.graphics.Color.White) }
+            }
+        }
+        TextRow("Emoji", c.emoji) { onChange(c.copy(emoji = it.take(2))) }
+        TextRow("Notas", c.notes, supporting = "Ideas, pendientes, para quién es...") { onChange(c.copy(notes = it)) }
+    }
     SectionCard("Identidad") {
         TextRow("Nombre de la app", c.name) { onChange(c.copy(name = it)) }
         TextRow("Nombre de paquete", c.packageName, supporting = "Ej.: com.abry.miapp") {
@@ -385,7 +430,7 @@ private fun MediaTab(c: AppConfig, onChange: (AppConfig) -> Unit) {
 }
 
 @Composable
-private fun SigningTab(c: AppConfig, onChange: (AppConfig) -> Unit) {
+private fun SigningTab(vm: StudioViewModel, c: AppConfig, onChange: (AppConfig) -> Unit) {
     val s = c.signingConfig
     fun set(n: com.rhoaias.studio.domain.model.SigningConfig) = onChange(c.copy(signingConfig = n))
     SectionCard("Firma") {
@@ -393,6 +438,13 @@ private fun SigningTab(c: AppConfig, onChange: (AppConfig) -> Unit) {
             "Sin keystore propio, el APK se firma con la clave de depuración de Termux: sirve para instalarlo, no para Play Store.",
             style = MaterialTheme.typography.bodySmall,
         )
+        Text(
+            "Para actualizar una app ya instalada, cada versión debe ir firmada con la MISMA clave. Lo más fácil: crea una clave propia para esta app una sola vez.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Spacer(Modifier.padding(4.dp))
+        Button(onClick = { vm.createKeystore() }) { Text(if (s.enabled && s.storeFile.contains("rho-aias-claves")) "Revisar clave de esta app" else "Crear clave propia (en Termux)") }
+        Spacer(Modifier.padding(4.dp))
         SwitchRow("Usar keystore propio", s.enabled) { set(s.copy(enabled = it)) }
         if (s.enabled) {
             TextRow("Ruta del keystore (en Termux)", s.storeFile, supporting = "Ej.: ~/claves/mi.jks") { set(s.copy(storeFile = it)) }
