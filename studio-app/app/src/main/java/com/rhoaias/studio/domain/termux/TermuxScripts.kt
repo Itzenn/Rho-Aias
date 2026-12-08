@@ -38,9 +38,9 @@ df -h "${'$'}HOME" | tail -1 | awk '{print "Espacio libre: "${'$'}4}'
 set -e
 export DEBIAN_FRONTEND=noninteractive
 echo "== Actualizando repositorios =="
-yes | pkg update -y -o Dpkg::Options::=--force-confnew
+yes 2>/dev/null | pkg update -y -o Dpkg::Options::=--force-confnew
 echo "== Instalando Java 17, git, aapt2 y utilidades =="
-yes | pkg install -y -o Dpkg::Options::=--force-confnew openjdk-17 git aapt2 wget unzip which
+yes 2>/dev/null | pkg install -y -o Dpkg::Options::=--force-confnew openjdk-17 git aapt2 wget unzip which
 java -version
 echo "Paquetes listos ✔"
 """.trimIndent()
@@ -48,20 +48,37 @@ echo "Paquetes listos ✔"
     val installSdk = """
 set -e
 SDK="${'$'}HOME/android-sdk"
+LOCK="${'$'}HOME/.rho-aias/sdk.lock"
 mkdir -p "${'$'}SDK/cmdline-tools" "${'$'}HOME/.rho-aias"
-if [ ! -x "${'$'}SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
-  echo "== Descargando Android command-line tools =="
-  Z="${'$'}{TMPDIR:-${'$'}PREFIX/tmp}/cmdline.zip"
-  wget -q --show-progress --progress=dot:giga -O "${'$'}Z" "$CMDLINE_TOOLS"
+if ! mkdir "${'$'}LOCK" 2>/dev/null; then
+  echo "Ya hay una instalación del SDK en curso. Si no es así, borra ${'$'}LOCK"
+  exit 3
+fi
+trap 'rmdir "${'$'}LOCK" 2>/dev/null' EXIT
+command -v wget >/dev/null || { echo "Falta wget: ejecuta antes el paso 5a (Paquetes)"; exit 4; }
+SM="${'$'}SDK/cmdline-tools/latest/bin/sdkmanager"
+if [ ! -f "${'$'}SM" ]; then
+  echo "== Descargando Android command-line tools (~150 MB) =="
+  Z="${'$'}{TMPDIR:-${'$'}PREFIX/tmp}/cmdline-tools.zip"
+  for intento in 1 2 3; do
+    rm -f "${'$'}Z.part"
+    wget -q --show-progress --progress=dot:giga -O "${'$'}Z.part" "$CMDLINE_TOOLS" && unzip -tq "${'$'}Z.part" >/dev/null && break
+    echo "Descarga dañada o incompleta, reintento ${'$'}intento/3..."
+    [ ${'$'}intento = 3 ] && { echo "No se pudo descargar bien el SDK. Revisa tu conexión."; exit 5; }
+  done
+  mv "${'$'}Z.part" "${'$'}Z"
   rm -rf "${'$'}SDK/cmdline-tools/latest" "${'$'}SDK/cmdline-tools/cmdline-tools"
   unzip -q "${'$'}Z" -d "${'$'}SDK/cmdline-tools"
   mv "${'$'}SDK/cmdline-tools/cmdline-tools" "${'$'}SDK/cmdline-tools/latest"
   rm -f "${'$'}Z"
 fi
 export JAVA_HOME="${'$'}PREFIX/lib/jvm/java-17-openjdk"
-echo "== Instalando plataforma 34 y build-tools 34.0.0 =="
-yes | "${'$'}SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="${'$'}SDK" --licenses >/dev/null || true
-"${'$'}SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="${'$'}SDK" "platforms;android-34" "build-tools;34.0.0"
+export PATH="${'$'}JAVA_HOME/bin:${'$'}PATH"
+# sdkmanager usa #!/usr/bin/env, que no existe en Termux: se ejecuta con sh directamente
+echo "== Aceptando licencias =="
+yes 2>/dev/null | sh "${'$'}SM" --sdk_root="${'$'}SDK" --licenses >/dev/null || true
+echo "== Instalando plataforma 34 y build-tools 34.0.0 (~200 MB) =="
+sh "${'$'}SM" --sdk_root="${'$'}SDK" "platforms;android-34" "build-tools;34.0.0"
 cat > "$ENV" <<ENVEOF
 export ANDROID_HOME="${'$'}SDK"
 export ANDROID_SDK_ROOT="${'$'}SDK"
@@ -104,6 +121,8 @@ echo "Proyecto listo ✔"
         } else "echo \"Firma: clave de depuración\""
         return """
 set -e
+[ -d "${'$'}HOME/android-sdk/platforms/android-34" ] || { echo "Falta el Android SDK: haz antes el paso 5b"; exit 4; }
+[ -d "${'$'}HOME/rho-aias/.git" ] || { echo "Falta el proyecto: haz antes el paso 6"; exit 4; }
 cd "${'$'}HOME/rho-aias"
 git checkout -- . 2>/dev/null || true
 W=webview-template/app

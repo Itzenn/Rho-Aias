@@ -49,7 +49,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         scope = viewModelScope,
         onLine = { line -> appendLog(line) },
         onExit = { code -> onTaskFinished(code) },
+        onConnect = { connectedThisRun = true },
     )
+
+    @Volatile private var connectedThisRun = false
 
     init {
         try { logServer.start() } catch (e: Exception) {
@@ -136,18 +139,20 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         _termux.update {
             it.copy(running = true, currentTask = label, lastExitCode = null, error = "", log = (it.log + "\$ $label").takeLast(3000))
         }
+        connectedThisRun = false
         try {
             TermuxBridge.runScript(getApplication(), TermuxScripts.wrap(script, port), "Rho-Aias: $label")
         } catch (e: Exception) {
             _termux.update { it.copy(running = false, error = "Termux rechazó el comando: ${e.message}") }
             return
         }
-        // Si en 15 s no llega nada, lo más probable es que falte allow-external-apps
+        // Si en 20 s Termux ni siquiera se conectó, lo más probable es que falte allow-external-apps.
+        // Si ya se conectó, la tarea sigue viva aunque tarde en imprimir (descargas largas).
         connectionProbe?.cancel()
         connectionProbe = viewModelScope.launch {
-            delay(15_000)
+            delay(20_000)
             val now = _termux.value
-            if (now.running && now.log.lastOrNull() == "\$ $label") {
+            if (now.running && !connectedThisRun) {
                 _termux.update {
                     it.copy(
                         running = false,
@@ -163,6 +168,16 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     fun installPackages() = run("Instalar paquetes", TermuxScripts.installPackages)
     fun installSdk() = run("Instalar Android SDK", TermuxScripts.installSdk)
     fun cloneProject(repo: String) = run("Descargar proyecto", TermuxScripts.cloneProject(repo.ifBlank { TermuxScripts.DEFAULT_REPO }))
+
+    /** Pasos 5a + 5b + 6 en una sola tarea. */
+    fun setupAll(repo: String) = run(
+        "Preparar todo",
+        listOf(
+            TermuxScripts.installPackages,
+            TermuxScripts.installSdk,
+            TermuxScripts.cloneProject(repo.ifBlank { TermuxScripts.DEFAULT_REPO }),
+        ).joinToString("\n") { "(\n$it\n) || exit ${'$'}?" },
+    )
 
     fun buildApk(release: Boolean) {
         val c = _config.value

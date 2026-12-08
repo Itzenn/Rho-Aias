@@ -146,6 +146,8 @@ fun BuildTab(vm: StudioViewModel, config: AppConfig) {
                         FilledTonalButton(onClick = { vm.installPackages() }, enabled = ready && !state.running) { Text("5a. Paquetes") }
                         FilledTonalButton(onClick = { vm.installSdk() }, enabled = ready && !state.running) { Text("5b. Android SDK") }
                     }
+                    Spacer(Modifier.height(6.dp))
+                    Button(onClick = { vm.setupAll(repo) }, enabled = ready && !state.running) { Text("Preparar todo (5a + 5b + 6)") }
                 }
 
                 StepCard(6, "Descargar el proyecto Rho-Aias", null,

@@ -20,6 +20,7 @@ class LogServer(
     private val scope: CoroutineScope,
     private val onLine: (String) -> Unit,
     private val onExit: (Int) -> Unit,
+    private val onConnect: () -> Unit = {},
 ) {
     private var server: ServerSocket? = null
     private var job: Job? = null
@@ -35,6 +36,7 @@ class LogServer(
             while (isActive) {
                 val socket = try { s.accept() } catch (_: Exception) { break }
                 current = socket
+                onConnect()
                 try {
                     BufferedReader(InputStreamReader(socket.getInputStream())).use { r ->
                         while (true) {
