@@ -78,7 +78,13 @@ export PATH="${'$'}JAVA_HOME/bin:${'$'}PATH"
 echo "== Aceptando licencias =="
 yes 2>/dev/null | sh "${'$'}SM" --sdk_root="${'$'}SDK" --licenses >/dev/null || true
 echo "== Instalando plataforma 34 y build-tools 34.0.0 (~200 MB) =="
-sh "${'$'}SM" --sdk_root="${'$'}SDK" "platforms;android-34" "build-tools;34.0.0"
+for intento in 1 2 3 4; do
+  sh "${'$'}SM" --sdk_root="${'$'}SDK" "platforms;android-34" "build-tools;34.0.0" || true
+  if [ -f "${'$'}SDK/platforms/android-34/android.jar" ] && [ -d "${'$'}SDK/build-tools/34.0.0" ]; then break; fi
+  [ ${'$'}intento = 4 ] && { echo "✘ No se pudo instalar el SDK (conexión cortada). Vuelve a intentarlo con wifi estable."; exit 6; }
+  echo "La descarga se cortó, reintento ${'$'}intento/3 en 5 s..."
+  sleep 5
+done
 cat > "$ENV" <<ENVEOF
 export ANDROID_HOME="${'$'}SDK"
 export ANDROID_SDK_ROOT="${'$'}SDK"
