@@ -73,7 +73,7 @@ class TemplateProcessor {
 
             ProcessResult(success = true, outputDir = outputDir)
         } catch (e: Exception) {
-            ProcessResult(success = false, error = e.message ?: "Error desconocido: ${e.class.simpleName}")
+            ProcessResult(success = false, error = e.message ?: "Error desconocido: ${e::class.java.simpleName}")
         }
     }
 

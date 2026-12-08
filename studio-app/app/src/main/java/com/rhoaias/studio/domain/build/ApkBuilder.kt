@@ -69,7 +69,7 @@ class ApkBuilder(private val context: Context) {
                 apkSize = finalApk.length()
             )
         } catch (e: Exception) {
-            BuildResult(success = false, error = e.message ?: "Error en compilación: ${e.class.simpleName}")
+            BuildResult(success = false, error = e.message ?: "Error en compilación: ${e::class.java.simpleName}")
         }
     }
 
