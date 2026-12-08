@@ -19,6 +19,7 @@
     ${hardwareFeatures}
 
     <application
+        android:name=".RhoAiasApp"
         android:name="${applicationClass}"
         android:allowBackup="${allowBackup}"
         android:icon="@mipmap/ic_launcher"
@@ -44,6 +45,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Pantalla de error: muestra y permite copiar el motivo de un crash -->
+        <activity
+            android:name=".crash.CrashActivity"
+            android:process=":crash"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
         <!-- ============================================================
              ACTIVITY PRINCIPAL
