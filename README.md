@@ -17,7 +17,7 @@
 | **Híbrido** | 5–15 MB | UI base local + APIs remotas |
 | **Offline** | 8–25 MB | Funciona 100% sin conexión |
 
-> **Referencia real:** Analizamos `Miruro-successful.apk` (2.8 MB) — un wrapper WebView puro para `miruro.cx` con ofuscación agresiva, solo AndroidX esencial y `minSdk 21`.
+> **Referencia real:** Analizamos `xxxxx-xxxxxx.apk` (2.8 MB) — un wrapper WebView puro para `xxxxx.xx` con ofuscación agresiva, solo AndroidX esencial y `minSdk 21`.
 
 ---
 
@@ -276,13 +276,6 @@ Sí, habilitado por defecto. Configurable en pestaña Seguridad.
 
 **¿Soporta notificaciones push (FCM)?**
 El template incluye `POST_NOTIFICATIONS` permission. Para FCM añade `FirebaseMessagingService` al template.
-
----
-
-## 📄 Licencia
-
-MIT License — Úsalo libremente, comercia tus APKs generados sin restricciones.
-
 ---
 
 ## 🤝 Contribuir
