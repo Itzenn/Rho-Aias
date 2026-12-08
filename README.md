@@ -275,8 +275,10 @@ Sí, habilitado por defecto. Configurable en pestaña Seguridad.
 `chrome://inspect` en desktop → detecta el WebView de tu app en debug.
 
 **¿Soporta notificaciones push (FCM)?**
+
 El template incluye `POST_NOTIFICATIONS` permission. Para FCM añade `FirebaseMessagingService` al template.
 ---
+
 
 ## 🤝 Contribuir
 
